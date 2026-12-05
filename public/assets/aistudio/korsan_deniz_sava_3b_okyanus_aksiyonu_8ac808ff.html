@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Korsan Deniz Savaşı — 3B Okyanus Aksiyonu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #061320;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .glass-card {
+      background: rgba(7, 17, 32, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 197, 255, 0.16);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .glass-pill {
+      background: rgba(7, 17, 32, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 197, 255, 0.18);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32);
+    }
+
+    /* Entrance & UI Micro-Animations */
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55), 0 10px 30px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0), 0 14px 36px rgba(249, 115, 22, 0.5); }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes waveBannerAnim {
+      0% { opacity: 0; transform: translate(-50%, -22px) scale(0.88); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1.03); }
+      22% { transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(0.95); }
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate3d(-50%, 6px, 0) scale(0.75); }
+      18% { opacity: 1; transform: translate3d(-50%, -8px, 0) scale(1.12); }
+      100% { opacity: 0; transform: translate3d(-50%, -48px, 0) scale(0.95); }
+    }
+
+    .anim-float { animation: titleFloat 3.6s ease-in-out infinite; }
+    .anim-pulse-cta { animation: pulseGlow 2.2s ease-in-out infinite; }
+    .anim-slide-up { animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-delay-1 { animation-delay: 0.08s; }
+    .anim-delay-2 { animation-delay: 0.16s; }
+    .anim-delay-3 { animation-delay: 0.24s; }
+
+    .wave-banner-show {
+      animation: waveBannerAnim 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .float-popup {
+      position: fixed;
+      pointer-events: none;
+      z-index: 30;
+      font-weight: 800;
+      will-change: transform, opacity;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      animation: floatUp 1.0s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Cooldown overlay sweep inside buttons */
+    .cd-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.14s ease, filter 0.14s ease, border-color 0.2s ease;
+    }
+
+    .cd-btn:active:not(:disabled) {
+      transform: scale(0.93);
+    }
+
+    .cd-btn:disabled {
+      filter: saturate(0.45) brightness(0.8);
+      cursor: not-allowed;
+    }
+
+    .cd-fill {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.62);
+      transform-origin: bottom;
+      transform: scaleY(0);
+      pointer-events: none;
+      transition: transform 0.08s linear;
+    }
+
+    .screen-overlay {
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .hud-layer {
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .hud-hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+
+    #hit-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .enemy-hp-tag {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="enemy-bars-layer" class="pointer-events-none fixed inset-0 z-10 overflow-hidden"></div>
+  <div id="popup-layer" class="pointer-events-none fixed inset-0 z-30 overflow-hidden"></div>
+  <div id="hit-vignette"></div>
+
+  <!-- WebGL Fallback -->
+  <div id="webgl-fallback" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950 p-6 text-center">
+    <div class="glass-card max-w-md rounded-3xl p-6">
+      <h1 class="text-xl font-bold text-amber-300">WebGL Desteklenmiyor</h1>
+      <p class="mt-2 text-sm text-slate-300">Korsan Deniz Savaşı oyununu oynamak için WebGL destekli modern bir tarayıcı gerekir.</p>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODERN ANIMATED START / TITLE SCREEN OVER LIVE 3D OCEAN                 -->
+  <!-- ======================================================================= -->
+  <section id="start-screen" class="screen-overlay fixed inset-0 z-40 flex flex-col items-center justify-center bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/80 p-5 text-center backdrop-blur-[2px]">
+    <div class="anim-float mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400/25 to-orange-600/25 ring-1 ring-amber-400/50 shadow-lg shadow-amber-500/20">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="5" r="3"/>
+        <line x1="12" y1="22" x2="12" y2="8"/>
+        <path d="M5 12H2a10 10 0 0 0 20 0h-3"/>
+      </svg>
+    </div>
+
+    <div class="anim-slide-up inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/15 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-300">
+      <span>3B Gerçekçi Okyanus Aksiyonu</span>
+    </div>
+
+    <h1 class="anim-slide-up anim-delay-1 mt-3 bg-gradient-to-b from-white via-amber-100 to-amber-400 bg-clip-text text-4xl font-black tracking-tight text-transparent sm:text-5xl">
+      KORSAN DENİZ SAVAŞI
+    </h1>
+    <p class="anim-slide-up anim-delay-2 mt-2 max-w-sm text-xs leading-relaxed text-slate-200/90 sm:text-sm">
+      Rüzgarı arkana al, düşman donanmasını borda toplarıyla batır, kıyı kalesini ele geçir ve ganimetle gemini güçlendir.
+    </p>
+
+    <!-- Atmosphere Selector on Start Screen -->
+    <div class="anim-slide-up anim-delay-2 mt-5 flex flex-wrap justify-center gap-1.5" id="start-weather-picks">
+      <button data-w="0" class="start-w-btn rounded-xl border border-amber-400/70 bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-white transition">Karayip Güneşi</button>
+      <button data-w="1" class="start-w-btn rounded-xl border border-slate-600/70 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white">Kızıl Gün Batımı</button>
+      <button data-w="2" class="start-w-btn rounded-xl border border-slate-600/70 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white">Fırtına Savaşı</button>
+    </div>
+
+    <div class="anim-slide-up anim-delay-3 mt-6 flex flex-col items-center gap-3">
+      <button id="btn-start-play" class="anim-pulse-cta flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-8 py-3.5 text-sm font-black uppercase tracking-wider text-slate-950 transition hover:scale-105 active:scale-95">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+        <span>Yelken Aç</span>
+      </button>
+
+      <div class="flex items-center gap-4 text-[11px] font-medium text-slate-300">
+        <span>En Yüksek Skor: <strong id="start-best" class="font-mono text-amber-300">0</strong></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================= -->
+  <!-- ANIMATED WAVE ANNOUNCEMENT BANNER                                       -->
+  <!-- ======================================================================= -->
+  <div id="wave-banner" class="pointer-events-none fixed left-1/2 top-24 z-30 -translate-x-1/2 opacity-0">
+    <div class="glass-card rounded-2xl border-amber-400/45 px-5 py-2 text-center">
+      <div id="wave-banner-sub" class="text-[10px] font-bold uppercase tracking-widest text-amber-300">YENİ DALGA</div>
+      <div id="wave-banner-title" class="text-base font-black text-white sm:text-lg">DALGA 1 · KARAYİP SULARINDA</div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- CLEAN NON-OVERLAPPING MOBILE-FIRST TOP HUD                              -->
+  <!-- ======================================================================= -->
+  <header id="game-hud-top" class="hud-layer hud-hidden pointer-events-none fixed inset-x-0 top-2.5 z-20 flex flex-col gap-1.5 px-3 sm:top-3.5 sm:px-4">
+    <!-- Row 1: Right-padded/Safe layout so top-left mobile X button NEVER overlaps! -->
+    <div class="flex items-center justify-between gap-2 pl-12 sm:pl-0">
+      <!-- Compact Stats Pill -->
+      <div class="glass-pill pointer-events-auto flex items-center gap-2.5 rounded-2xl px-3 py-1.5 sm:gap-3.5 sm:px-4">
+        <div class="flex items-center gap-1.5">
+          <span id="hud-wave-badge" class="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 ring-1 ring-amber-400/40">D1</span>
+          <span id="hud-score" class="font-mono text-base font-black text-white sm:text-xl">0</span>
+        </div>
+
+        <div class="h-4 w-px bg-slate-600/60"></div>
+
+        <div class="flex items-center gap-1 font-mono text-xs font-bold text-amber-300 sm:text-sm">
+          <span id="hud-gold">40</span>
+          <span class="text-[10px] font-semibold text-amber-200/80">Altın</span>
+        </div>
+
+        <div class="hidden h-4 w-px bg-slate-600/60 sm:block"></div>
+
+        <div class="hidden items-center gap-1.5 text-[11px] sm:flex">
+          <span class="text-slate-400">Rüzgar</span>
+          <span id="hud-wind-arrow" class="inline-block font-bold text-cyan-300">↑</span>
+          <span id="hud-wind-bonus" class="font-semibold text-sky-200">+0%</span>
+        </div>
+
+        <span id="hud-combo-badge" class="hidden rounded-md bg-rose-500/25 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-300 ring-1 ring-rose-400/50">x2</span>
+      </div>
+
+      <!-- Compact Action Icons -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <button id="btn-weather" title="Hava Durumu" class="glass-pill hidden h-9 items-center rounded-xl px-2.5 text-[11px] font-semibold text-amber-200 transition hover:border-amber-400/60 md:flex">
+          <span id="label-weather">Karayip Güneşi</span>
+        </button>
+
+        <button id="btn-cam" title="Kamera Açısı" class="glass-pill flex h-9 w-9 items-center justify-center rounded-xl text-sky-200 transition hover:border-sky-400/60 sm:w-auto sm:px-2.5">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span id="label-cam" class="hidden text-[11px] font-medium sm:inline">Takip</span>
+        </button>
+
+        <button id="btn-audio" title="Ses" class="glass-pill flex h-9 w-9 items-center justify-center rounded-xl text-slate-200 transition hover:border-sky-400/60">
+          <svg id="icon-audio-off" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+          <svg id="icon-audio-on" xmlns="http://www.w3.org/2000/svg" class="hidden h-4 w-4 text-sky-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+
+        <button id="btn-shop-toggle" class="glass-pill relative flex h-9 items-center gap-1 rounded-xl border-amber-400/45 bg-amber-500/15 px-2.5 text-[11px] font-bold text-amber-200 transition hover:border-amber-300 hover:text-white">
+          <span>Tersane</span>
+          <span id="shop-dot" class="hidden h-2 w-2 rounded-full bg-emerald-400"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: Slim Hull HP Bar + Enemy Count -->
+    <div class="flex items-center justify-between gap-2 pl-12 sm:pl-0">
+      <div class="glass-pill pointer-events-auto flex items-center gap-2 rounded-xl px-2.5 py-1 text-[10px]">
+        <span class="font-bold text-emerald-300">HP</span>
+        <div class="h-1.5 w-24 overflow-hidden rounded-full bg-slate-800 sm:w-32">
+          <div id="hud-hp-bar" class="h-full w-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-150"></div>
+        </div>
+        <span id="hud-hp-text" class="font-mono font-bold text-white">100</span>
+        <div class="h-3 w-px bg-slate-600/60"></div>
+        <span class="text-slate-400">Düşman: <strong id="hud-enemies-left" class="font-mono text-rose-300">3</strong></span>
+      </div>
+
+      <div id="toast-bar" class="glass-pill pointer-events-none truncate rounded-full px-3 py-1 text-[10px] font-semibold text-amber-200 opacity-0 transition-opacity duration-300"></div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- TACTICAL NAVAL RADAR (DESKTOP BOTTOM-LEFT)                              -->
+  <!-- ======================================================================= -->
+  <div id="radar-wrap" class="hud-layer hud-hidden glass-card fixed bottom-4 left-4 z-20 hidden flex-col items-center gap-1 rounded-2xl p-2 md:flex">
+    <div class="flex w-full items-center justify-between px-1 text-[9px] font-bold uppercase tracking-wider text-emerald-300/90">
+      <span>Savaş Radarı</span>
+      <span class="font-mono text-slate-400">220m</span>
+    </div>
+    <canvas id="radar-canvas" width="116" height="116" class="rounded-full border border-emerald-400/25 bg-slate-950/80"></canvas>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- SLEEK ERGONOMIC BOTTOM CONTROLS (SPLIT THUMB ZONES, MAX SCREEN SPACE)   -->
+  <!-- ======================================================================= -->
+  <div id="game-hud-bottom" class="hud-layer hud-hidden pointer-events-none fixed inset-x-0 bottom-3 z-20 flex items-end justify-between gap-2 px-3 sm:bottom-4 sm:px-5 md:pl-36">
+    <!-- Left Thumb Zone: Compact Steering & Sail Toggle -->
+    <div class="glass-pill pointer-events-auto flex items-center gap-1.5 rounded-2xl p-1.5">
+      <button id="btn-steer-left" title="İskeleye Dön (A)" class="cd-btn flex h-11 w-10 items-center justify-center rounded-xl bg-slate-800/85 text-base font-bold text-sky-200 active:bg-sky-500/40">◀</button>
+      <button id="btn-sail-cycle" title="Yelken Hızı (W/S)" class="cd-btn flex h-11 min-w-[54px] flex-col items-center justify-center rounded-xl bg-slate-900/80 px-2 text-[10px] font-bold text-emerald-300 ring-1 ring-slate-700/70">
+        <span class="text-[9px] text-slate-400">YELKEN</span>
+        <span id="hud-sail-state">TAM</span>
+      </button>
+      <button id="btn-steer-right" title="Sancağa Dön (D)" class="cd-btn flex h-11 w-10 items-center justify-center rounded-xl bg-slate-800/85 text-base font-bold text-sky-200 active:bg-sky-500/40">▶</button>
+    </div>
+
+    <!-- Right Thumb Zone: Smart Fire + Ammo Cycle + Compact Skills -->
+    <div class="pointer-events-auto flex flex-col items-end gap-1.5">
+      <!-- Compact Skill Row (Ammo / Barrel / Mortar / Brace) -->
+      <div class="glass-pill flex items-center gap-1 rounded-xl p-1 text-[10px] font-bold">
+        <button id="btn-ammo-cycle" title="Mühimmat Değiştir (1-2-3)" class="cd-btn rounded-lg bg-sky-500/30 px-2.5 py-1.5 text-sky-100 ring-1 ring-sky-400/60">
+          <span id="label-ammo">Demir</span>
+        </button>
+
+        <button id="btn-drop-barrel" title="Barut Fıçısı (F)" class="cd-btn rounded-lg border border-rose-500/45 bg-rose-950/60 px-2 py-1.5 text-rose-200">
+          <div id="cd-barrel" class="cd-fill"></div>
+          <span class="relative">Barut</span>
+        </button>
+
+        <button id="btn-mortar" title="Havan Topu (M)" class="cd-btn rounded-lg border border-purple-400/50 bg-purple-950/60 px-2 py-1.5 text-purple-200">
+          <div id="cd-mortar" class="cd-fill"></div>
+          <span class="relative">Havan</span>
+        </button>
+
+        <button id="btn-brace" title="Siper Al (Shift)" class="cd-btn rounded-lg border border-cyan-400/50 bg-cyan-950/60 px-2 py-1.5 text-cyan-200">
+          <div id="cd-brace" class="cd-fill"></div>
+          <span class="relative">Siper</span>
+        </button>
+      </div>
+
+      <!-- Primary Fire Buttons: Smart Auto-Aim Fire on Mobile + Port/Stbd on Desktop -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-fire-port" title="Sol Borda (Q)" class="cd-btn hidden h-11 items-center gap-1 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 text-xs font-extrabold text-slate-950 shadow-lg sm:flex">
+          <div id="cd-port" class="cd-fill"></div>
+          <span class="relative">Sol</span>
+          <span class="relative rounded bg-slate-950/20 px-1 font-mono text-[10px]">Q</span>
+        </button>
+
+        <button id="btn-fire-smart" title="En Yakın Hedefe Borda Ateşi (Boşluk)" class="cd-btn flex h-12 items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 px-5 text-xs font-black uppercase tracking-wider text-slate-950 shadow-lg shadow-orange-500/35 sm:hidden">
+          <div id="cd-smart" class="cd-fill"></div>
+          <span class="relative">ATEŞ ET</span>
+        </button>
+
+        <button id="btn-fire-stbd" title="Sağ Borda (E)" class="cd-btn hidden h-11 items-center gap-1 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-3 text-xs font-extrabold text-slate-950 shadow-lg sm:flex">
+          <div id="cd-stbd" class="cd-fill"></div>
+          <span class="relative">Sağ</span>
+          <span class="relative rounded bg-slate-950/20 px-1 font-mono text-[10px]">E</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- ANIMATED SHIPYARD UPGRADE MODAL (PAUSES COMBAT CLEANLY)                 -->
+  <!-- ======================================================================= -->
+  <div id="shop-modal" class="screen-overlay screen-hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-5">
+      <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+        <div>
+          <h2 class="text-base font-black uppercase tracking-wider text-amber-300">Korsan Tersanesi</h2>
+          <p class="text-[11px] text-slate-400">Oyun duraklatıldı · Altınlarını harca</p>
+        </div>
+        <div class="rounded-xl bg-amber-500/20 px-3 py-1 font-mono text-sm font-black text-amber-300 ring-1 ring-amber-400/40">
+          <span id="shop-gold-display">40</span> A
+        </div>
+      </div>
+
+      <div class="mt-3.5 space-y-2 text-xs">
+        <button id="upg-damage" class="cd-btn flex w-full items-center justify-between rounded-2xl border border-slate-700/80 bg-slate-900/65 px-3.5 py-2.5 text-left transition hover:border-amber-400/60">
+          <div>
+            <div class="font-bold text-white">Top Gücü <span id="lvl-damage" class="text-sky-300">Sv.1</span></div>
+            <div class="text-[10px] text-slate-400">+12 Borda ve Havan Hasarı</div>
+          </div>
+          <span id="cost-damage" class="font-mono font-bold text-amber-300">60 A</span>
+        </button>
+
+        <button id="upg-reload" class="cd-btn flex w-full items-center justify-between rounded-2xl border border-slate-700/80 bg-slate-900/65 px-3.5 py-2.5 text-left transition hover:border-amber-400/60">
+          <div>
+            <div class="font-bold text-white">Hızlı Doldurma <span id="lvl-reload" class="text-sky-300">Sv.1</span></div>
+            <div class="text-[10px] text-slate-400">-%15 Top ve Havan Bekleme</div>
+          </div>
+          <span id="cost-reload" class="font-mono font-bold text-amber-300">70 A</span>
+        </button>
+
+        <button id="upg-speed" class="cd-btn flex w-full items-center justify-between rounded-2xl border border-slate-700/80 bg-slate-900/65 px-3.5 py-2.5 text-left transition hover:border-amber-400/60">
+          <div>
+            <div class="font-bold text-white">Yelken &amp; Dümen <span id="lvl-speed" class="text-sky-300">Sv.1</span></div>
+            <div class="text-[10px] text-slate-400">+%15 Seyir Hızı ve Manevra</div>
+          </div>
+          <span id="cost-speed" class="font-mono font-bold text-amber-300">65 A</span>
+        </button>
+
+        <button id="upg-repair" class="cd-btn flex w-full items-center justify-between rounded-2xl border border-emerald-500/40 bg-emerald-950/35 px-3.5 py-2.5 text-left transition hover:border-emerald-400/75">
+          <div>
+            <div class="font-bold text-emerald-200">Gövde Onar &amp; Zırh</div>
+            <div class="text-[10px] text-slate-300">+25 Max HP &amp; Tam Onarım</div>
+          </div>
+          <span id="cost-repair" class="font-mono font-bold text-amber-300">50 A</span>
+        </button>
+      </div>
+
+      <button id="btn-shop-close" class="mt-4 w-full rounded-2xl bg-gradient-to-r from-sky-500 to-cyan-400 py-2.5 text-xs font-extrabold uppercase tracking-wider text-slate-950 transition hover:brightness-110 active:scale-95">
+        Savaşa Dön
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- GAME OVER MODAL                                                         -->
+  <!-- ======================================================================= -->
+  <div id="gameover-modal" class="screen-overlay screen-hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-sm rounded-3xl p-6 text-center">
+      <div class="mx-auto mb-3 inline-flex rounded-full bg-rose-500/20 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-rose-300 ring-1 ring-rose-400/40">
+        GEMİNİZ BATTI
+      </div>
+      <h2 class="text-2xl font-black text-white">Korsan Efsanesi Sona Erdi</h2>
+      <p class="mt-1.5 text-xs text-slate-300">Düşman donanması gemini derin sulara gömdü.</p>
+
+      <div class="mt-5 grid grid-cols-3 gap-2 rounded-2xl border border-slate-700/60 bg-slate-900/60 p-3.5">
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Puan</div>
+          <div id="go-score" class="mt-0.5 font-mono text-lg font-extrabold text-sky-300">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Batırılan</div>
+          <div id="go-sunk" class="mt-0.5 font-mono text-lg font-extrabold text-rose-300">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Dalga</div>
+          <div id="go-wave" class="mt-0.5 font-mono text-lg font-extrabold text-amber-300">1</div>
+        </div>
+      </div>
+
+      <button id="btn-restart-game" class="mt-5 w-full rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 py-3 text-xs font-black uppercase tracking-wider text-slate-950 transition hover:brightness-110 active:scale-95">
+        Yeniden Yelken Aç
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. PERFORMANCE-AWARE CONFIGURATION & GAME STATE
+      // =========================================================================
+      const IS_MOBILE = window.innerWidth < 768;
+
+      const WEATHER_PRESETS = [
+        { name: 'Karayip Güneşi', wind: 16, elev: 38, azim: 185, clouds: 28, deep: [0.01, 0.09, 0.20], shallow: [0.02, 0.40, 0.48] },
+        { name: 'Kızıl Gün Batımı', wind: 19, elev: 6, azim: 205, clouds: 46, deep: [0.015, 0.05, 0.13], shallow: [0.05, 0.23, 0.30] },
+        { name: 'Fırtına Savaşı', wind: 35, elev: 16, azim: 160, clouds: 86, deep: [0.012, 0.04, 0.07], shallow: [0.04, 0.14, 0.17] }
+      ];
+
+      const AMMO_LIST = [
+        { id: 'iron', label: 'Demir', color: 'text-sky-100', ring: 'ring-sky-400/60', bg: 'bg-sky-500/30' },
+        { id: 'chain', label: 'Zincir', color: 'text-cyan-200', ring: 'ring-cyan-400/70', bg: 'bg-cyan-500/30' },
+        { id: 'fire', label: 'Alevli', color: 'text-orange-200', ring: 'ring-orange-400/70', bg: 'bg-orange-500/30' }
+      ];
+
+      let bestScore = 0;
+      try { bestScore = parseInt(localStorage.getItem('pirate_naval_best') || '0', 10) || 0; } catch (e) {}
+      document.getElementById('start-best').textContent = bestScore.toLocaleString('tr-TR');
+
+      const game = {
+        started: false,
+        paused: false,
+        weatherIdx: 0,
+        waveNum: 1,
+        score: 0,
+        displayScore: 0,
+        gold: 40,
+        sunkCount: 0,
+        ammoIdx: 0,
+        ammoType: 'iron',
+        combo: 0,
+        comboTimer: 0,
+        windAngle: 0.45,
+        simTime: 0,
+        cameraShake: 0,
+        camMode: 0,
+        audioEnabled: false,
+        gameOver: false,
+        upgrades: { damage: 1, reload: 1, speed: 1, repair: 1 }
+      };
+
+      const BASE_WAVES = [
+        [ 0.94,  0.34, 0.18, 72.0],
+        [ 0.78, -0.62, 0.15, 48.0],
+        [ 0.99, -0.14, 0.13, 32.0],
+        [ 0.52,  0.85, 0.11, 22.0],
+        [-0.36,  0.93, 0.09, 15.5],
+        [ 0.86,  0.51, 0.08, 10.8]
+      ];
+
+      // =========================================================================
+      // 2. THREE.JS SCENE & MOBILE-OPTIMIZED RENDERER
+      // =========================================================================
+      const container = document.getElementById('canvas-container');
+      let renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !IS_MOBILE,
+          powerPreference: 'high-performance',
+          preserveDrawingBuffer: false
+        });
+      } catch (e) {
+        document.getElementById('webgl-fallback').classList.remove('hidden');
+        return;
+      }
+
+      // Cap DPR on mobile for silky-smooth 60 FPS!
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.45 : 1.85));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(IS_MOBILE ? 58 : 52, window.innerWidth / window.innerHeight, 0.5, 3200);
+
+      const camCtrl = {
+        yaw: 0.35, pitch: 0.30, dist: IS_MOBILE ? 64 : 56,
+        targetYaw: 0.35, targetPitch: 0.30, targetDist: IS_MOBILE ? 64 : 56,
+        targetPos: new THREE.Vector3(),
+        isDragging: false, lastX: 0, lastY: 0, downX: 0, downY: 0
+      };
+
+      const dirLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
+      scene.add(dirLight);
+      const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x0c2438, 0.78);
+      scene.add(hemiLight);
+
+      // =========================================================================
+      // 3. FAST 3-OCTAVE SKY DOME & 6-WAVE GERSTNER + GGX OCEAN SHADER
+      // =========================================================================
+      const GLSL_SKY = `
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
+            u.y
+          );
+        }
+        float fbm3(vec2 p) {
+          float v = 0.0; float a = 0.52;
+          mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
+          for (int i = 0; i < 3; i++) {
+            v += a * vnoise(p);
+            p = r * p * 2.03 + vec2(13.1, 7.7);
+            a *= 0.5;
+          }
+          return v;
+        }
+        vec3 getSkyColor(vec3 dir, vec3 sunDir, float clouds, float time, bool includeDisc) {
+          float y = max(dir.y, 0.0);
+          float sunElev = sunDir.y;
+          float sunset = smoothstep(-0.08, 0.06, sunElev) * (1.0 - smoothstep(0.10, 0.38, sunElev));
+          float storm = smoothstep(0.55, 0.95, clouds);
+
+          vec3 zenith = mix(vec3(0.07, 0.26, 0.60), vec3(0.11, 0.14, 0.30), sunset * 0.85);
+          vec3 horizon = mix(vec3(0.54, 0.77, 0.93), vec3(0.96, 0.44, 0.16), sunset);
+          zenith = mix(zenith, vec3(0.09, 0.12, 0.16), storm * 0.8);
+          horizon = mix(horizon, vec3(0.24, 0.29, 0.34), storm * 0.8);
+
+          vec3 sky = mix(zenith, horizon, pow(1.0 - y, 3.1));
+          float sunAmt = max(dot(dir, sunDir), 0.0);
+          vec3 sunCol = mix(vec3(1.0, 0.42, 0.14), vec3(1.0, 0.95, 0.84), smoothstep(0.0, 0.32, sunElev));
+          float vis = 1.0 - storm * 0.78;
+          sky += sunCol * pow(sunAmt, 8.0) * 0.36 * vis;
+          sky += sunCol * pow(sunAmt, 64.0) * 0.62 * vis;
+          if (includeDisc) sky += sunCol * smoothstep(0.9993, 0.9997, sunAmt) * 4.2 * vis;
+
+          if (y > 0.02 && clouds > 0.01) {
+            vec2 cuv = dir.xz / (y + 0.18) * 1.12 + vec2(time * 0.012, time * 0.006);
+            float cn = fbm3(cuv * 1.4);
+            float cm = smoothstep(mix(0.80, 0.22, clouds), mix(0.95, 0.48, clouds), cn) * smoothstep(0.02, 0.16, y);
+            vec3 cLit = mix(vec3(0.97, 0.98, 1.0), vec3(1.0, 0.60, 0.34), sunset * 0.9);
+            cLit = mix(cLit, vec3(0.42, 0.47, 0.52), storm * 0.75);
+            vec3 cDark = mix(vec3(0.46, 0.54, 0.66), vec3(0.32, 0.20, 0.26), sunset * 0.85);
+            cDark = mix(cDark, vec3(0.14, 0.17, 0.21), storm * 0.85);
+            sky = mix(sky, mix(cDark, cLit, cn), cm * 0.84);
+          }
+          return sky;
+        }
+      `;
+
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        uniforms: {
+          uSunDir: { value: new THREE.Vector3(0, 0.6, -0.8) },
+          uClouds: { value: 0.28 },
+          uTime: { value: 0 }
+        },
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = normalize(position);
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          varying vec3 vDir;
+          uniform vec3 uSunDir;
+          uniform float uClouds;
+          uniform float uTime;
+          ${GLSL_SKY}
+          void main() {
+            gl_FragColor = vec4(getSkyColor(normalize(vDir), normalize(uSunDir), uClouds, uTime, true), 1.0);
+          }
+        `
+      });
+      const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2200, 24, 16), skyMat);
+      scene.add(skyDome);
+
+      // Adaptive performance-tuned ocean mesh (112x112 mobile, 156x156 desktop)
+      const GRID_RES = IS_MOBILE ? 112 : 156;
+      const oceanGeo = new THREE.PlaneBufferGeometry(2.0, 2.0, GRID_RES, GRID_RES);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const oPos = oceanGeo.attributes.position;
+      for (let i = 0; i < oPos.count; i++) {
+        const nx = oPos.getX(i), nz = oPos.getZ(i);
+        oPos.setXYZ(i, Math.sign(nx) * Math.pow(Math.abs(nx), 2.15) * 1250, 0, Math.sign(nz) * Math.pow(Math.abs(nz), 2.15) * 1250);
+      }
+      oceanGeo.computeBoundingSphere();
+
+      const waveUniforms = Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 0, 10));
+      const WAKE_LEN = 12;
+      const wakeTrail = Array.from({ length: WAKE_LEN }, () => new THREE.Vector4(0, 0, -999, 0));
+      const SPLASH_SLOTS = 5;
+      const splashUniforms = Array.from({ length: SPLASH_SLOTS }, () => new THREE.Vector4(0, 0, -999, 0));
+      let splashHead = 0;
+
+      const ISLAND_POS = new THREE.Vector3(-95, 0, -90);
+
+      const oceanMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uWaves: { value: waveUniforms },
+          uWakeTrail: { value: wakeTrail },
+          uSplashes: { value: splashUniforms },
+          uSunDir: { value: new THREE.Vector3(0, 0.6, -0.8) },
+          uClouds: { value: 0.28 },
+          uWindFactor: { value: 0.3 },
+          uDeepColor: { value: new THREE.Color(0.01, 0.09, 0.20) },
+          uShallowColor: { value: new THREE.Color(0.02, 0.40, 0.48) },
+          uCameraPos: { value: new THREE.Vector3() },
+          uGridOffset: { value: new THREE.Vector2() },
+          uShipPos: { value: new THREE.Vector3() },
+          uShipDir: { value: new THREE.Vector2(0, 1) },
+          uShipSpeed: { value: 0.5 },
+          uIslandPos: { value: ISLAND_POS.clone() }
+        },
+        vertexShader: `
+          precision highp float;
+          uniform float uTime;
+          uniform vec4 uWaves[6];
+          uniform vec4 uSplashes[5];
+          uniform vec3 uCameraPos;
+          uniform vec2 uGridOffset;
+          uniform vec3 uShipPos;
+          uniform vec2 uShipDir;
+          uniform float uShipSpeed;
+
+          varying vec3 vWorldPos;
+          varying vec3 vNormal;
+          varying float vCrest;
+          varying float vWake;
+
+          vec3 gerstner(vec4 w, vec3 p, inout vec3 T, inout vec3 B, float fade) {
+            float st = w.z * fade;
+            float k = 6.2831853 / w.w;
+            float c = sqrt(9.81 / k);
+            vec2 d = normalize(w.xy);
+            float f = k * (dot(d, p.xz) - c * uTime);
+            float a = st / k;
+            float sf = sin(f), cf = cos(f);
+            T += vec3(-d.x * d.x * st * sf, d.x * st * cf, -d.x * d.y * st * sf);
+            B += vec3(-d.x * d.y * st * sf, d.y * st * cf, -d.y * d.y * st * sf);
+            return vec3(d.x * a * cf, a * sf, d.y * a * cf);
+          }
+
+          void main() {
+            vec3 wb = vec3(position.x + uGridOffset.x, 0.0, position.z + uGridOffset.y);
+            float dist = length(wb.xz - uCameraPos.xz);
+            float fade = 1.0 - smoothstep(200.0, 1100.0, dist);
+
+            vec3 T = vec3(1.0, 0.0, 0.0);
+            vec3 B = vec3(0.0, 0.0, 1.0);
+            vec3 disp = wb;
+            for (int i = 0; i < 6; i++) disp += gerstner(uWaves[i], wb, T, B, fade);
+
+            float wake = 0.0;
+            if (uShipSpeed > 0.02) {
+              vec2 sDir = normalize(uShipDir);
+              vec2 sRight = vec2(-sDir.y, sDir.x);
+              vec2 rel = disp.xz - uShipPos.xz;
+              float along = dot(rel, sDir);
+              float across = abs(dot(rel, sRight));
+              float bow = exp(-pow((along - 7.2) / 2.8, 2.0)) * exp(-pow(across / 3.0, 2.0));
+              disp.y += bow * 0.62 * uShipSpeed;
+              wake += bow * 1.3 * uShipSpeed;
+
+              float behind = -along + 5.0;
+              if (behind > 0.0 && behind < 95.0) {
+                float armPos = 2.0 + behind * 0.3535;
+                float armDist = abs(across - armPos);
+                float armEnv = exp(-pow(armDist / (1.8 + behind * 0.055), 2.0)) * exp(-behind * 0.024) * smoothstep(0.0, 4.5, behind);
+                disp.y += cos(armDist * 1.3 - uTime * 4.0) * armEnv * 0.40 * uShipSpeed;
+                wake += armEnv * 0.92 * uShipSpeed;
+              }
+            }
+
+            for (int i = 0; i < 5; i++) {
+              vec4 sp = uSplashes[i];
+              float age = uTime - sp.z;
+              if (sp.w > 0.5 && age > 0.0 && age < 3.4) {
+                float rd = length(disp.xz - sp.xy);
+                float rad = age * 11.5;
+                float band = exp(-pow((rd - rad) / 2.2, 2.0));
+                float dec = pow(1.0 - age / 3.4, 2.0);
+                disp.y += sin((rd - rad) * 2.4) * band * dec * 0.7;
+                wake += band * dec * 1.1;
+              }
+            }
+
+            vNormal = normalize(cross(B, T));
+            float jac = clamp(1.0 - (T.x * B.z - T.z * B.x), 0.0, 1.4);
+            vCrest = clamp(disp.y * 0.22 + jac * 0.85, 0.0, 1.5);
+            vWake = clamp(wake, 0.0, 1.5);
+            vWorldPos = disp;
+            gl_Position = projectionMatrix * viewMatrix * vec4(disp, 1.0);
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          uniform float uTime;
+          uniform vec4 uWakeTrail[12];
+          uniform vec3 uSunDir;
+          uniform float uClouds;
+          uniform float uWindFactor;
+          uniform vec3 uDeepColor;
+          uniform vec3 uShallowColor;
+          uniform vec3 uCameraPos;
+          uniform vec3 uShipPos;
+          uniform vec2 uShipDir;
+          uniform vec3 uIslandPos;
+
+          varying vec3 vWorldPos;
+          varying vec3 vNormal;
+          varying float vCrest;
+          varying float vWake;
+
+          ${GLSL_SKY}
+
+          float ggx(float NoH, float r) {
+            float a = r * r; float a2 = a * a;
+            float d = (NoH * NoH) * (a2 - 1.0) + 1.0;
+            return a2 / max(3.14159265 * d * d, 0.0001);
+          }
+
+          void main() {
+            vec3 V = normalize(uCameraPos - vWorldPos);
+            float dist = length(uCameraPos - vWorldPos);
+
+            vec2 p1 = vWorldPos.xz * 0.28 + vec2(uTime * 0.35, uTime * 0.18);
+            vec2 p2 = vWorldPos.xz * 0.80 - vec2(uTime * 0.26, -uTime * 0.40);
+            float eps = 0.095;
+            float h0 = vnoise(p1) * 0.6 + vnoise(p2) * 0.4;
+            float hx = vnoise(p1 + vec2(eps, 0.0)) * 0.6 + vnoise(p2 + vec2(eps * 2.2, 0.0)) * 0.4;
+            float hz = vnoise(p1 + vec2(0.0, eps)) * 0.6 + vnoise(p2 + vec2(0.0, eps * 2.2)) * 0.4;
+            float fade = 1.0 - smoothstep(30.0, 340.0, dist);
+            vec3 N = normalize(vNormal + vec3((h0 - hx) * 1.1 * fade, 0.0, (h0 - hz) * 1.1 * fade));
+
+            vec3 sunDir = normalize(uSunDir);
+            float storm = smoothstep(0.55, 0.95, uClouds);
+            float NoV = max(dot(N, V), 0.0);
+            float fresnel = clamp(0.02 + 0.98 * pow(1.0 - NoV, 5.0), 0.02, 0.96);
+
+            vec3 R = reflect(-V, N); R.y = max(R.y, 0.01);
+            vec3 skyRefl = getSkyColor(R, sunDir, uClouds, uTime, false);
+
+            float NoL = max(dot(N, sunDir), 0.0);
+            vec3 waterBody = mix(uDeepColor, uShallowColor, clamp(NoL * 0.45 + 0.25, 0.0, 1.0));
+
+            float islDist = length(vWorldPos.xz - uIslandPos.xz);
+            float shoalT = 1.0 - smoothstep(22.0, 54.0, islDist);
+            waterBody = mix(waterBody, vec3(0.03, 0.56, 0.58), shoalT * 0.65);
+            float shoreFoam = (1.0 - smoothstep(23.0, 33.0, islDist)) * (0.45 + 0.55 * sin(islDist * 1.1 - uTime * 2.5));
+
+            vec3 sss = vec3(0.04, 0.72, 0.68) * smoothstep(0.18, 1.05, vCrest) * (0.28 + 0.72 * pow(max(dot(V, -sunDir), 0.0), 3.0)) * 0.55;
+            vec3 color = mix(waterBody + sss, skyRefl, fresnel);
+
+            vec3 H = normalize(sunDir + V);
+            float rough = 0.06 + uWindFactor * 0.06 + smoothstep(20.0, 440.0, dist) * 0.14;
+            vec3 sunCol = mix(vec3(1.0, 0.46, 0.18), vec3(1.0, 0.96, 0.88), smoothstep(0.0, 0.3, sunDir.y));
+            color += sunCol * (ggx(max(dot(N, H), 0.0), rough) * 0.055) * (1.0 - storm * 0.75);
+
+            float trail = 0.0;
+            if (dist < 220.0) {
+              for (int i = 0; i < 12; i++) {
+                vec4 wp = uWakeTrail[i];
+                float age = uTime - wp.z;
+                if (age >= 0.0 && age < 6.5 && wp.w > 0.05) {
+                  float d = length(vWorldPos.xz - wp.xy);
+                  float rad = 2.1 + age * 1.1;
+                  float f = pow(1.0 - age / 6.5, 2.0);
+                  trail += exp(-pow(d / rad, 2.0)) * f * wp.w * 0.85;
+                }
+              }
+            }
+
+            float fn = fbm3(vWorldPos.xz * 0.28 + vec2(uTime * 0.18, uTime * 0.12));
+            float crestFoam = smoothstep(0.46 - uWindFactor * 0.2, 1.02, vCrest + (fn - 0.5) * 0.5) * smoothstep(0.32, 0.74, fn);
+            float totalFoam = clamp(crestFoam * 0.75 + (vWake + trail + shoreFoam) * smoothstep(0.18, 0.72, fn), 0.0, 0.94);
+            color = mix(color, vec3(0.92, 0.96, 1.0) * (0.72 + 0.28 * NoL), totalFoam);
+
+            // Subtle broadside firing arc indicator
+            vec2 sDir = normalize(uShipDir);
+            vec2 sRight = vec2(-sDir.y, sDir.x);
+            vec2 sRel = vWorldPos.xz - uShipPos.xz;
+            float sDist = length(sRel);
+            if (sDist > 12.0 && sDist < 86.0) {
+              float sideDot = abs(dot(sRel / sDist, sRight));
+              if (sideDot > 0.70) {
+                float outerRing = exp(-pow((sDist - 84.0) / 1.8, 2.0));
+                float arcFill = smoothstep(0.70, 0.84, sideDot) * 0.06 * (1.0 - sDist / 90.0);
+                color += vec3(0.98, 0.78, 0.25) * (outerRing * 0.30 + arcFill);
+              }
+            }
+
+            vec3 fogCol = getSkyColor(normalize(vec3(vWorldPos.x - uCameraPos.x, 0.015, vWorldPos.z - uCameraPos.z)), sunDir, uClouds, uTime, false);
+            float fogF = 1.0 - exp(-pow(dist * (0.0008 + storm * 0.0011), 1.55));
+            color = mix(color, fogCol, clamp(fogF, 0.0, 1.0));
+
+            gl_FragColor = vec4(color, 1.0);
+          }
+        `
+      });
+      const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      scene.add(oceanMesh);
+
+      function updateWaveUniforms() {
+        const w = WEATHER_PRESETS[game.weatherIdx];
+        const windNorm = (w.wind - 2) / 53;
+        const cosR = Math.cos(game.windAngle), sinR = Math.sin(game.windAngle);
+        for (let i = 0; i < 6; i++) {
+          const bw = BASE_WAVES[i];
+          const rx = bw[0] * cosR - bw[1] * sinR;
+          const rz = bw[0] * sinR + bw[1] * cosR;
+          waveUniforms[i].set(rx, rz, Math.min(bw[2] * (0.24 + windNorm * 0.95), 0.26), bw[3] * (0.75 + windNorm * 0.55));
+        }
+        oceanMat.uniforms.uWindFactor.value = windNorm;
+      }
+
+      const _sampleOut = { y: 0, nx: 0, nz: 0 };
+      function sampleOceanAt(x, z, time) {
+        let dy = 0, ty = 0, by = 0;
+        for (let i = 0; i < 6; i++) {
+          const w = waveUniforms[i];
+          const k = 6.2831853 / w.w;
+          const c = Math.sqrt(9.81 / k);
+          const len = Math.hypot(w.x, w.y) || 1;
+          const dx = w.x / len, dz = w.y / len;
+          const f = k * (dx * x + dz * z - c * time);
+          const a = w.z / k;
+          dy += a * Math.sin(f);
+          const cf = Math.cos(f);
+          ty += dx * w.z * cf;
+          by += dz * w.z * cf;
+        }
+        _sampleOut.y = dy;
+        _sampleOut.nx = -ty;
+        _sampleOut.nz = -by;
+        return _sampleOut;
+      }
+
+      // =========================================================================
+      // 4. SHARED MATERIALS, COASTAL FORT ISLAND & WARSHIP BUILDER
+      // =========================================================================
+      const oakDarkMat = new THREE.MeshStandardMaterial({ color: 0x452715, roughness: 0.78 });
+      const oakLightMat = new THREE.MeshStandardMaterial({ color: 0x85522d, roughness: 0.72 });
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.7 });
+      const royalHullMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.72 });
+      const bossHullMat = new THREE.MeshStandardMaterial({ color: 0x3b0764, roughness: 0.65 });
+
+      const islandGroup = new THREE.Group();
+      islandGroup.position.copy(ISLAND_POS);
+      const shoal = new THREE.Mesh(new THREE.CylinderGeometry(21, 29, 4, 18), new THREE.MeshStandardMaterial({ color: 0xd1b98e, roughness: 0.9 }));
+      shoal.position.y = -0.8;
+      islandGroup.add(shoal);
+
+      const cliff = new THREE.Mesh(new THREE.DodecahedronGeometry(16, 1), new THREE.MeshStandardMaterial({ color: 0x645e57, roughness: 0.92 }));
+      cliff.scale.set(1.15, 0.72, 1.05);
+      cliff.position.y = 4.2;
+      islandGroup.add(cliff);
+
+      const fortTower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.8, 9, 10), new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.85 }));
+      fortTower.position.y = 12.5;
+      islandGroup.add(fortTower);
+
+      const fortRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 3, 10), new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.6 }));
+      fortRoof.position.y = 18.2;
+      islandGroup.add(fortRoof);
+
+      const fortFlagMat = new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide });
+      const fortFlagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.5, 6), oakLightMat);
+      fortFlagPole.position.set(0, 21.8, 0);
+      islandGroup.add(fortFlagPole);
+      const fortFlag = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.0), fortFlagMat);
+      fortFlag.position.set(1.7, 23.4, 0);
+      islandGroup.add(fortFlag);
+      scene.add(islandGroup);
+
+      const enemyBarsLayer = document.getElementById('enemy-bars-layer');
+      const fortBarEl = document.createElement('div');
+      fortBarEl.className = 'enemy-hp-tag';
+      fortBarEl.style.display = 'none';
+      fortBarEl.innerHTML = `<div class="rounded bg-slate-950/80 px-2 py-0.5 text-[9px] font-extrabold text-amber-300 whitespace-nowrap" id="fort-label">DÜŞMAN KALESİ</div><div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-900/90 ring-1 ring-amber-400/50"><div id="fort-hp-fill" class="h-full w-full bg-rose-500"></div></div>`;
+      enemyBarsLayer.appendChild(fortBarEl);
+
+      const fort = { x: ISLAND_POS.x, z: ISLAND_POS.z, hp: 300, maxHp: 300, captured: false, fireCd: 3.5, healTick: 0 };
+
+      const mortarRingMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+      const mortarRing = new THREE.Mesh(new THREE.RingGeometry(6.5, 9.2, 24), mortarRingMat);
+      mortarRing.rotation.x = -Math.PI / 2;
+      scene.add(mortarRing);
+      const mortarTarget = { active: false, x: 0, z: 0, timer: 0 };
+
+      function createWarshipMesh(config) {
+        const g = new THREE.Group();
+        const sc = config.scale || 1.0;
+
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 7.6 * sc);
+        shape.quadraticCurveTo(2.1 * sc, 4.5 * sc, 2.5 * sc, 0.5 * sc);
+        shape.lineTo(2.1 * sc, -6.5 * sc);
+        shape.lineTo(-2.1 * sc, -6.5 * sc);
+        shape.lineTo(-2.5 * sc, 0.5 * sc);
+        shape.quadraticCurveTo(-2.1 * sc, 4.5 * sc, 0, 7.6 * sc);
+
+        const hullGeo = new THREE.ExtrudeGeometry(shape, { depth: 2.1 * sc, bevelEnabled: true, bevelThickness: 0.2, bevelSize: 0.14, bevelSegments: 2 });
+        hullGeo.rotateX(Math.PI / 2);
+        const hp = hullGeo.attributes.position;
+        for (let i = 0; i < hp.count; i++) {
+          const vy = hp.getY(i), vz = hp.getZ(i);
+          const dt = THREE.MathUtils.clamp((0.2 - vy) / (2.3 * sc), 0, 1);
+          hp.setXYZ(i, hp.getX(i) * (1 - dt * 0.42), vy + Math.max(0, (vz - 2 * sc) / (5.6 * sc)) * 0.5 * sc, vz);
+        }
+        hullGeo.computeVertexNormals();
+        const hullMesh = new THREE.Mesh(hullGeo, config.hullMat || oakDarkMat);
+        hullMesh.position.y = 1.55 * sc;
+        g.add(hullMesh);
+
+        const stern = new THREE.Mesh(new THREE.BoxGeometry(3.8 * sc, 1.5 * sc, 4.2 * sc), oakLightMat);
+        stern.position.set(0, 2.35 * sc, -4.3 * sc);
+        g.add(stern);
+
+        const bowsprit = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * sc, 0.16 * sc, 5.2 * sc, 6), oakLightMat);
+        bowsprit.rotation.x = Math.PI / 2 - 0.28;
+        bowsprit.position.set(0, 2.4 * sc, 9.2 * sc);
+        g.add(bowsprit);
+
+        for (const side of [-1, 1]) {
+          for (let c = -1; c <= 1; c++) {
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * sc, 0.18 * sc, 1.1 * sc, 5), ironMat);
+            barrel.rotation.z = Math.PI / 2;
+            barrel.position.set(side * 2.3 * sc, 1.65 * sc, c * 2.3 * sc);
+            g.add(barrel);
+          }
+        }
+
+        const sailMat = new THREE.MeshStandardMaterial({ color: config.sailColor || 0xf8fafc, roughness: 0.7, side: THREE.DoubleSide });
+        const flagMat = new THREE.MeshBasicMaterial({ color: config.flagColor || 0x111827, side: THREE.DoubleSide });
+        const mastPositions = config.masts === 1 ? [0.5] : config.masts === 3 ? [3.6, -0.4, -4.2] : [2.4, -2.2];
+        const sails = [];
+
+        for (let m = 0; m < mastPositions.length; m++) {
+          const mz = mastPositions[m] * sc;
+          const mH = (m === 0 ? 11.5 : m === 1 ? 10.2 : 8.5) * sc;
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.18 * sc, mH, 6), oakLightMat);
+          mast.position.set(0, 1.8 * sc + mH * 0.5, mz);
+          g.add(mast);
+
+          const sailGeo = new THREE.PlaneGeometry(5.6 * sc, mH * 0.56, 3, 3);
+          const sp = sailGeo.attributes.position;
+          for (let k = 0; k < sp.count; k++) {
+            const sx = sp.getX(k) / (2.8 * sc), sy = sp.getY(k) / (mH * 0.28);
+            sp.setZ(k, (1 - sx * sx * 0.4) * (1 - sy * sy * 0.6) * 0.95 * sc);
+          }
+          sailGeo.computeVertexNormals();
+          const sail = new THREE.Mesh(sailGeo, sailMat);
+          sail.position.set(0, 2.2 * sc + mH * 0.55, mz + 0.25 * sc);
+          g.add(sail);
+          sails.push(sail);
+
+          if (m === 0) {
+            const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.9 * sc, 1.1 * sc), flagMat);
+            flag.position.set(0.95 * sc, 1.8 * sc + mH - 0.5 * sc, mz);
+            g.add(flag);
+          }
+        }
+
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.28 * sc, 6, 6), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        lantern.position.set(0, 3.4 * sc, -6.5 * sc);
+        g.add(lantern);
+        return { group: g, sails };
+      }
+
+      const playerVisual = createWarshipMesh({ scale: 1.0, masts: 2, hullMat: oakDarkMat, sailColor: 0xfef9ec, flagColor: 0x0f172a });
+      const muzzleFlashLight = new THREE.PointLight(0xffa94d, 0, 38);
+      muzzleFlashLight.position.set(0, 3.2, 0);
+      playerVisual.group.add(muzzleFlashLight);
+      scene.add(playerVisual.group);
+
+      const player = {
+        x: 0, z: 32, heading: Math.PI, turnRate: 0,
+        sailLevel: 2, speed: 10, hp: 100, maxHp: 100,
+        portCooldown: 0, stbdCooldown: 0, maxPortCd: 2.0,
+        barrelCd: 0, braceTimer: 0, braceCd: 0, ramCd: 0, mortarCd: 0, maxMortarCd: 9.0,
+        wakeHead: 0, lastWake: -10
+      };
+
+      // =========================================================================
+      // 5. ENTITIES & ZERO-GC PARTICLE POOL
+      // =========================================================================
+      const enemies = [];
+      const cannonballs = [];
+      const loots = [];
+      const barrels = [];
+      const wrecks = [];
+
+      const ballGeo = new THREE.SphereGeometry(0.42, 6, 6);
+      const playerBallMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const chainBallMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const fireBallMat = new THREE.MeshBasicMaterial({ color: 0xff5500 });
+      const enemyBallMat = new THREE.MeshBasicMaterial({ color: 0xfb7185 });
+      const lootGeo = new THREE.BoxGeometry(2.1, 1.5, 1.5);
+      const lootMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.65, emissive: 0x78350f });
+      const barrelGeo = new THREE.CylinderGeometry(0.95, 0.95, 1.8, 8);
+      const barrelMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.5, emissive: 0x450a0a });
+      const plankGeo = new THREE.BoxGeometry(3.6, 0.32, 0.9);
+
+      const P_COUNT = IS_MOBILE ? 240 : 380;
+      const pPos = new Float32Array(P_COUNT * 3);
+      const pCol = new Float32Array(P_COUNT * 3);
+      const pVel = new Float32Array(P_COUNT * 3);
+      const pLife = new Float32Array(P_COUNT);
+      for (let i = 0; i < P_COUNT; i++) { pPos[i * 3 + 1] = -999; pLife[i] = 0; }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const particleSys = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 1.45, vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false }));
+      scene.add(particleSys);
+      let pHead = 0;
+
+      function spawnParticles(x, y, z, count, type) {
+        const n = IS_MOBILE ? Math.max(2, Math.round(count * 0.65)) : count;
+        for (let i = 0; i < n; i++) {
+          const idx = pHead; pHead = (pHead + 1) % P_COUNT;
+          pLife[idx] = 0.52 + Math.random() * 0.8;
+          pPos[idx * 3] = x + (Math.random() - 0.5) * 2.2;
+          pPos[idx * 3 + 1] = y + Math.random() * 1.4;
+          pPos[idx * 3 + 2] = z + (Math.random() - 0.5) * 2.2;
+          const a = Math.random() * Math.PI * 2;
+          const s = type === 'water' ? (3 + Math.random() * 7) : (5 + Math.random() * 10);
+          pVel[idx * 3] = Math.cos(a) * s;
+          pVel[idx * 3 + 1] = type === 'water' ? (7 + Math.random() * 10) : (4 + Math.random() * 9);
+          pVel[idx * 3 + 2] = Math.sin(a) * s;
+          if (type === 'water') { pCol[idx * 3] = 0.86; pCol[idx * 3 + 1] = 0.96; pCol[idx * 3 + 2] = 1.0; }
+          else if (type === 'fire') { pCol[idx * 3] = 1.0; pCol[idx * 3 + 1] = 0.42 + Math.random() * 0.45; pCol[idx * 3 + 2] = 0.1; }
+          else { pCol[idx * 3] = 0.78; pCol[idx * 3 + 1] = 0.82; pCol[idx * 3 + 2] = 0.86; }
+        }
+        pGeo.attributes.position.needsUpdate = true;
+        pGeo.attributes.color.needsUpdate = true;
+      }
+
+      // Reusable temp objects for Zero-GC loop
+      const _v3 = new THREE.Vector3();
+      const _v3b = new THREE.Vector3();
+      const _euler = new THREE.Euler(0, 0, 0, 'YXZ');
+      const _quat = new THREE.Quaternion();
+
+      const popupLayer = document.getElementById('popup-layer');
+      function spawnPopup(worldPos, text, colorClass) {
+        _v3.copy(worldPos).project(camera);
+        if (_v3.z > 1) return;
+        const sx = (_v3.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-_v3.y * 0.5 + 0.5) * window.innerHeight;
+        if (sx < 20 || sx > window.innerWidth - 20 || sy < 20 || sy > window.innerHeight - 20) return;
+        const el = document.createElement('div');
+        el.className = 'float-popup text-xs sm:text-sm ' + (colorClass || 'text-amber-300');
+        el.style.left = sx + 'px'; el.style.top = sy + 'px';
+        el.textContent = text;
+        popupLayer.appendChild(el);
+        setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast-bar');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2200);
+      }
+
+      function showWaveBanner(sub, title) {
+        const b = document.getElementById('wave-banner');
+        document.getElementById('wave-banner-sub').textContent = sub;
+        document.getElementById('wave-banner-title').textContent = title;
+        b.classList.remove('wave-banner-show');
+        void b.offsetWidth;
+        b.classList.add('wave-banner-show');
+      }
+
+      let vignetteTimer = null;
+      function flashVignette(colorRgba) {
+        const el = document.getElementById('hit-vignette');
+        el.style.boxShadow = 'inset 0 0 85px ' + colorRgba;
+        el.style.opacity = '1';
+        clearTimeout(vignetteTimer);
+        vignetteTimer = setTimeout(() => { el.style.opacity = '0'; }, 240);
+      }
+
+      // =========================================================================
+      // 6. WEB AUDIO API SOUNDSCAPE
+      // =========================================================================
+      let audioCtx = null, noiseBuf = null, surfGain = null;
+
+      function initAudio() {
+        if (audioCtx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        const len = audioCtx.sampleRate * 3;
+        noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          d[i] = (last + 0.03 * w) / 1.03;
+          last = d[i]; d[i] *= 3.2;
+        }
+        const src = audioCtx.createBufferSource();
+        src.buffer = noiseBuf; src.loop = true;
+        const lp = audioCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 340;
+        surfGain = audioCtx.createGain(); surfGain.gain.value = 0.14;
+        src.connect(lp); lp.connect(surfGain); surfGain.connect(audioCtx.destination);
+        src.start();
+      }
+
+      function playSound(kind) {
+        if (!game.audioEnabled) return;
+        initAudio();
+        if (!audioCtx || !noiseBuf) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (kind === 'cannon' || kind === 'splash' || kind === 'hit') {
+          const src = audioCtx.createBufferSource();
+          src.buffer = noiseBuf;
+          const flt = audioCtx.createBiquadFilter();
+          const g = audioCtx.createGain();
+          if (kind === 'cannon') {
+            flt.type = 'lowpass'; flt.frequency.setValueAtTime(420, now); flt.frequency.exponentialRampToValueAtTime(65, now + 0.55);
+            g.gain.setValueAtTime(0.42, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+          } else if (kind === 'splash') {
+            flt.type = 'bandpass'; flt.frequency.value = 950;
+            g.gain.setValueAtTime(0.20, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          } else {
+            flt.type = 'bandpass'; flt.frequency.value = 320;
+            g.gain.setValueAtTime(0.30, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          }
+          src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+          src.start(now); src.stop(now + 0.65);
+        } else if (kind === 'loot') {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587, now);
+          osc.frequency.setValueAtTime(880, now + 0.09);
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.38);
+        }
+      }
+
+      // =========================================================================
+      // 7. COMBAT, WAVES, MORTAR, BARRELS & UPGRADES
+      // =========================================================================
+      function spawnEnemyWave(waveNum) {
+        const count = Math.min(2 + waveNum, 6);
+        const hasBoss = (waveNum % 3 === 0);
+
+        for (let i = 0; i < count; i++) {
+          const isBoss = hasBoss && i === 0;
+          const isFrigate = !isBoss && (i % 2 === 1 || waveNum >= 2);
+          const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+          const dist = 105 + Math.random() * 38;
+          const ex = player.x + Math.cos(ang) * dist;
+          const ez = player.z + Math.sin(ang) * dist;
+
+          const cfg = isBoss
+            ? { name: 'İspanyol Kalyonu', scale: 1.38, masts: 3, hullMat: bossHullMat, sailColor: 0xfef3c7, flagColor: 0x991b1b, hp: 185 + waveNum * 25, speed: 7.2, dmg: 18, gold: 140, pts: 650, volley: 4 }
+            : isFrigate
+              ? { name: 'Kraliyet Fırkateyni', scale: 1.05, masts: 2, hullMat: royalHullMat, sailColor: 0xfee2e2, flagColor: 0xdc2626, hp: 90 + waveNum * 14, speed: 9.2, dmg: 13, gold: 65, pts: 300, volley: 3 }
+              : { name: 'Korsan Şalupası', scale: 0.82, masts: 1, hullMat: oakLightMat, sailColor: 0xe2e8f0, flagColor: 0x1e293b, hp: 55 + waveNum * 8, speed: 11.4, dmg: 9, gold: 40, pts: 180, volley: 2 };
+
+          const vis = createWarshipMesh(cfg);
+          vis.group.position.set(ex, 0, ez);
+          scene.add(vis.group);
+
+          const barEl = document.createElement('div');
+          barEl.className = 'enemy-hp-tag';
+          barEl.style.display = 'none';
+          barEl.innerHTML = `<div class="rounded bg-slate-950/75 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 whitespace-nowrap">${cfg.name} <span class="status-tag text-amber-300"></span></div><div class="h-1.5 w-14 overflow-hidden rounded-full bg-slate-900/90 ring-1 ring-slate-600/60"><div class="hp-fill h-full w-full bg-rose-500"></div></div>`;
+          enemyBarsLayer.appendChild(barEl);
+
+          enemies.push({
+            ...cfg, maxHp: cfg.hp, mesh: vis.group, barEl,
+            x: ex, z: ez, heading: Math.atan2(player.x - ex, player.z - ez),
+            fireCd: 2.2 + Math.random() * 2.0, orbitDir: i % 2 === 0 ? 1 : -1,
+            slowTimer: 0, burnTimer: 0, sinking: false, sinkProgress: 0
+          });
+        }
+
+        showWaveBanner(hasBoss ? 'AMİRAL GEMİSİ TESPİT EDİLDİ' : 'DÜŞMAN FİLOSU YAKLAŞIYOR', `DALGA ${waveNum} · ${count} SAVAŞ GEMİSİ`);
+        updateHUD();
+      }
+
+      function fireBroadside(ship, isPlayer, side) {
+        const fx = Math.sin(ship.heading), fz = Math.cos(ship.heading);
+        const rx = fz * side, rz = -fx * side;
+        const ammo = isPlayer ? game.ammoType : 'iron';
+        const count = isPlayer ? (ammo === 'chain' ? 4 : 3) : (ship.volley || 2);
+        const baseDmg = isPlayer ? (24 + (game.upgrades.damage - 1) * 12) : ship.dmg;
+        const dmg = ammo === 'chain' ? Math.round(baseDmg * 0.62) : ammo === 'fire' ? Math.round(baseDmg * 0.82) : baseDmg;
+        const speed = isPlayer ? (ammo === 'fire' ? 50 : 58) : 46;
+        const mat = !isPlayer ? enemyBallMat : ammo === 'chain' ? chainBallMat : ammo === 'fire' ? fireBallMat : playerBallMat;
+
+        for (let i = 0; i < count; i++) {
+          const offsetAlong = (i - (count - 1) * 0.5) * 2.5;
+          const sx = ship.x + fx * offsetAlong + rx * 2.8;
+          const sz = ship.z + fz * offsetAlong + rz * 2.8;
+          const sy = (isPlayer ? playerVisual.group.position.y : ship.mesh.position.y) + 2.2;
+
+          const mesh = new THREE.Mesh(ballGeo, mat);
+          mesh.position.set(sx, sy, sz);
+          scene.add(mesh);
+
+          const spread = (Math.random() - 0.5) * 0.09;
+          const dirX = rx * Math.cos(spread) - rz * Math.sin(spread);
+          const dirZ = rx * Math.sin(spread) + rz * Math.cos(spread);
+
+          cannonballs.push({
+            mesh, isPlayer, ammo, dmg,
+            vx: dirX * speed + fx * (ship.speed || 0) * 0.3,
+            vy: 8.5 + (Math.random() - 0.5) * 2.2,
+            vz: dirZ * speed + fz * (ship.speed || 0) * 0.3,
+            life: 3.2
+          });
+          spawnParticles(sx, sy, sz, ammo === 'fire' ? 5 : 3, ammo === 'fire' ? 'fire' : 'smoke');
+        }
+        if (isPlayer) {
+          game.cameraShake = Math.max(game.cameraShake, 0.32);
+          muzzleFlashLight.intensity = 6.5;
+        }
+        playSound('cannon');
+      }
+
+      function triggerPlayerBroadside(side) {
+        if (!game.started || game.paused || game.gameOver) return;
+        const cdTime = Math.max(0.75, 2.0 * Math.pow(0.85, game.upgrades.reload - 1));
+        player.maxPortCd = cdTime;
+        if (side === 1 && player.portCooldown <= 0) {
+          player.portCooldown = cdTime;
+          fireBroadside(player, true, 1);
+        } else if (side === -1 && player.stbdCooldown <= 0) {
+          player.stbdCooldown = cdTime;
+          fireBroadside(player, true, -1);
+        }
+      }
+
+      // Smart 1-tap fire for mobile: picks whichever broadside faces the nearest enemy (or both!)
+      function triggerSmartBroadside() {
+        if (!game.started || game.paused || game.gameOver) return;
+        let nearest = null, bestD = 999;
+        for (const e of enemies) {
+          if (e.sinking) continue;
+          const d = Math.hypot(e.x - player.x, e.z - player.z);
+          if (d < bestD) { bestD = d; nearest = e; }
+        }
+        if (nearest) {
+          const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+          const dotPort = (nearest.x - player.x) * fz + (nearest.z - player.z) * (-fx);
+          triggerPlayerBroadside(dotPort >= 0 ? 1 : -1);
+        } else {
+          triggerPlayerBroadside(1);
+          triggerPlayerBroadside(-1);
+        }
+      }
+
+      function spawnLoot(x, z, goldAmount) {
+        const mesh = new THREE.Mesh(lootGeo, lootMat);
+        mesh.position.set(x, 0.5, z);
+        scene.add(mesh);
+        loots.push({ mesh, x, z, gold: goldAmount, heal: 22, age: 0 });
+        for (let i = 0; i < 3; i++) {
+          const m = new THREE.Mesh(plankGeo, oakLightMat);
+          const wx = x + (Math.random() - 0.5) * 9, wz = z + (Math.random() - 0.5) * 9;
+          m.position.set(wx, 0, wz); m.rotation.y = Math.random() * Math.PI * 2;
+          scene.add(m);
+          wrecks.push({ mesh: m, x: wx, z: wz, age: 0 });
+        }
+      }
+
+      function registerEnemyKill(e, msg) {
+        e.sinking = true;
+        game.sunkCount++;
+        game.combo++;
+        game.comboTimer = 11.0;
+        const mult = Math.min(5, game.combo);
+        const earnedPts = e.pts * mult;
+        const earnedGold = Math.round(e.gold * (1 + (mult - 1) * 0.25));
+        game.score += earnedPts;
+        if (game.score > bestScore) {
+          bestScore = game.score;
+          try { localStorage.setItem('pirate_naval_best', String(bestScore)); } catch (err) {}
+        }
+        spawnParticles(e.x, e.mesh.position.y + 2, e.z, 24, 'fire');
+        spawnLoot(e.x, e.z, earnedGold);
+        spawnPopup(e.mesh.position, msg + ' +' + earnedPts + (mult > 1 ? ' x' + mult : ''), 'text-emerald-300');
+        game.cameraShake = Math.max(game.cameraShake, 0.62);
+        updateHUD();
+      }
+
+      function dropPowderBarrel() {
+        if (!game.started || game.paused || game.gameOver || player.barrelCd > 0) return;
+        player.barrelCd = 5.5;
+        const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+        for (const side of [-1.8, 1.8]) {
+          const bx = player.x - fx * 8.2 + fz * side;
+          const bz = player.z - fz * 8.2 - fx * side;
+          const mesh = new THREE.Mesh(barrelGeo, barrelMat);
+          mesh.position.set(bx, 0, bz);
+          scene.add(mesh);
+          barrels.push({ mesh, x: bx, z: bz, age: 0 });
+        }
+        playSound('splash');
+        showToast('Barut fıçıları bırakıldı!');
+      }
+
+      function triggerBrace() {
+        if (!game.started || game.paused || game.gameOver || player.braceCd > 0) return;
+        player.braceTimer = 2.6;
+        player.braceCd = 6.5;
+        flashVignette('rgba(56, 189, 248, 0.55)');
+        showToast('Siper alındı! (%65 hasar koruması)');
+      }
+
+      function triggerMortarBarrage() {
+        if (!game.started || game.paused || game.gameOver || player.mortarCd > 0) return;
+        let tx = player.x + Math.sin(player.heading) * 65;
+        let tz = player.z + Math.cos(player.heading) * 65;
+        let bestD = 175;
+        for (const e of enemies) {
+          if (e.sinking) continue;
+          const d = Math.hypot(e.x - player.x, e.z - player.z);
+          if (d < bestD) { bestD = d; tx = e.x + Math.sin(e.heading) * e.speed * 1.4; tz = e.z + Math.cos(e.heading) * e.speed * 1.4; }
+        }
+        if (!fort.captured && Math.hypot(fort.x - player.x, fort.z - player.z) < bestD) { tx = fort.x; tz = fort.z; }
+
+        player.maxMortarCd = Math.max(4.5, 9.0 * Math.pow(0.88, game.upgrades.reload - 1));
+        player.mortarCd = player.maxMortarCd;
+        mortarTarget.active = true; mortarTarget.x = tx; mortarTarget.z = tz; mortarTarget.timer = 1.95;
+
+        const ft = 1.85, mDmg = 46 + (game.upgrades.damage - 1) * 14;
+        for (let i = 0; i < 3; i++) {
+          const ox = tx + (Math.random() - 0.5) * 11, oz = tz + (Math.random() - 0.5) * 11;
+          const sx = player.x, sy = playerVisual.group.position.y + 3.5, sz = player.z;
+          const mesh = new THREE.Mesh(ballGeo, fireBallMat);
+          mesh.scale.setScalar(1.35); mesh.position.set(sx, sy, sz);
+          scene.add(mesh);
+          cannonballs.push({
+            mesh, isPlayer: true, isMortar: true, ammo: 'fire', dmg: mDmg,
+            vx: (ox - sx) / ft, vy: (0.5 * 18 * ft * ft - sy) / ft, vz: (oz - sz) / ft, life: ft + 0.5
+          });
+        }
+        muzzleFlashLight.intensity = 8.0;
+        game.cameraShake = Math.max(game.cameraShake, 0.45);
+        playSound('cannon');
+        showToast('Havan topu yaylımı havalandı!');
+      }
+
+      // =========================================================================
+      // 8. HUD, WEATHER & UPGRADE LOGIC
+      // =========================================================================
+      function getUpgradeCost(key) {
+        return Math.round({ damage: 60, reload: 70, speed: 65, repair: 50 }[key] * Math.pow(1.45, game.upgrades[key] - 1));
+      }
+
+      function updateHUD() {
+        document.getElementById('hud-wave-badge').textContent = 'D' + game.waveNum;
+        document.getElementById('hud-gold').textContent = String(game.gold);
+        document.getElementById('hud-enemies-left').textContent = String(enemies.filter((e) => !e.sinking).length);
+
+        const hpPct = Math.max(0, Math.round((player.hp / player.maxHp) * 100));
+        document.getElementById('hud-hp-text').textContent = String(Math.max(0, Math.round(player.hp)));
+        const hpBar = document.getElementById('hud-hp-bar');
+        hpBar.style.width = hpPct + '%';
+        hpBar.className = hpPct > 50
+          ? 'h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-150'
+          : hpPct > 25
+            ? 'h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-150'
+            : 'h-full rounded-full bg-gradient-to-r from-rose-600 to-rose-400 transition-all duration-150';
+
+        document.getElementById('hud-sail-state').textContent = ['DUR', 'YARIM', 'TAM'][player.sailLevel];
+
+        const cBadge = document.getElementById('hud-combo-badge');
+        if (game.combo >= 2) { cBadge.textContent = 'x' + Math.min(5, game.combo); cBadge.classList.remove('hidden'); }
+        else cBadge.classList.add('hidden');
+
+        // Shop availability green dot & upgrade button states
+        let canBuyAny = false;
+        document.getElementById('shop-gold-display').textContent = String(game.gold);
+        for (const k of ['damage', 'reload', 'speed', 'repair']) {
+          const cost = getUpgradeCost(k);
+          const affordable = game.gold >= cost;
+          if (affordable) canBuyAny = true;
+          document.getElementById('cost-' + k).textContent = cost + ' A';
+          document.getElementById('upg-' + k).disabled = !affordable;
+          const lEl = document.getElementById('lvl-' + k);
+          if (lEl) lEl.textContent = 'Sv.' + game.upgrades[k];
+        }
+        document.getElementById('shop-dot').classList.toggle('hidden', !canBuyAny);
+      }
+
+      function applyWeather(idx) {
+        game.weatherIdx = idx % WEATHER_PRESETS.length;
+        const w = WEATHER_PRESETS[game.weatherIdx];
+        const eRad = THREE.MathUtils.degToRad(w.elev), aRad = THREE.MathUtils.degToRad(w.azim);
+        const sunDir = new THREE.Vector3(Math.cos(eRad) * Math.sin(aRad), Math.sin(eRad), Math.cos(eRad) * Math.cos(aRad)).normalize();
+
+        skyMat.uniforms.uSunDir.value.copy(sunDir);
+        skyMat.uniforms.uClouds.value = w.clouds / 100;
+        oceanMat.uniforms.uSunDir.value.copy(sunDir);
+        oceanMat.uniforms.uClouds.value = w.clouds / 100;
+        oceanMat.uniforms.uDeepColor.value.setRGB(w.deep[0], w.deep[1], w.deep[2]);
+        oceanMat.uniforms.uShallowColor.value.setRGB(w.shallow[0], w.shallow[1], w.shallow[2]);
+        dirLight.position.copy(sunDir).multiplyScalar(150);
+        document.getElementById('label-weather').textContent = w.name;
+
+        document.querySelectorAll('.start-w-btn').forEach((b) => {
+          const act = parseInt(b.dataset.w, 10) === game.weatherIdx;
+          b.className = act
+            ? 'start-w-btn rounded-xl border border-amber-400/70 bg-amber-500/25 px-3 py-1.5 text-xs font-bold text-white transition'
+            : 'start-w-btn rounded-xl border border-slate-600/70 bg-slate-900/60 px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
+        });
+        updateWaveUniforms();
+      }
+
+      function selectAmmoByIndex(idx) {
+        game.ammoIdx = idx % AMMO_LIST.length;
+        const a = AMMO_LIST[game.ammoIdx];
+        game.ammoType = a.id;
+        const btn = document.getElementById('btn-ammo-cycle');
+        btn.className = `cd-btn rounded-lg px-2.5 py-1.5 ring-1 ${a.bg} ${a.color} ${a.ring}`;
+        document.getElementById('label-ammo').textContent = a.label;
+      }
+
+      function buyUpgrade(key) {
+        const cost = getUpgradeCost(key);
+        if (game.gold < cost) return;
+        game.gold -= cost;
+        game.upgrades[key]++;
+        if (key === 'repair') { player.maxHp += 25; player.hp = player.maxHp; }
+        playSound('loot');
+        updateHUD();
+      }
+
+      function startGame() {
+        game.started = true;
+        game.paused = false;
+        document.getElementById('start-screen').classList.add('screen-hidden');
+        document.getElementById('game-hud-top').classList.remove('hud-hidden');
+        document.getElementById('game-hud-bottom').classList.remove('hud-hidden');
+        document.getElementById('radar-wrap').classList.remove('hud-hidden');
+        if (enemies.length === 0) spawnEnemyWave(1);
+        updateHUD();
+      }
+
+      function resetGame() {
+        for (const e of enemies) {
+          scene.remove(e.mesh);
+          if (e.barEl && e.barEl.parentNode) e.barEl.parentNode.removeChild(e.barEl);
+        }
+        enemies.length = 0;
+        for (const c of cannonballs) scene.remove(c.mesh); cannonballs.length = 0;
+        for (const l of loots) scene.remove(l.mesh); loots.length = 0;
+        for (const b of barrels) scene.remove(b.mesh); barrels.length = 0;
+        for (const w of wrecks) scene.remove(w.mesh); wrecks.length = 0;
+
+        game.waveNum = 1; game.score = 0; game.displayScore = 0; game.gold = 40; game.sunkCount = 0;
+        game.combo = 0; game.comboTimer = 0; game.gameOver = false; game.paused = false;
+        game.upgrades = { damage: 1, reload: 1, speed: 1, repair: 1 };
+
+        player.x = 0; player.z = 32; player.heading = Math.PI; player.sailLevel = 2;
+        player.hp = 100; player.maxHp = 100; player.portCooldown = 0; player.stbdCooldown = 0;
+        player.barrelCd = 0; player.braceCd = 0; player.mortarCd = 0;
+
+        fort.hp = fort.maxHp; fort.captured = false;
+        fortFlagMat.color.setHex(0xef4444);
+        document.getElementById('fort-label').textContent = 'DÜŞMAN KALESİ';
+        document.getElementById('gameover-modal').classList.add('screen-hidden');
+        spawnEnemyWave(1);
+        updateHUD();
+      }
+
+      // =========================================================================
+      // 9. EVENT LISTENERS
+      // =========================================================================
+      const keys = { left: false, right: false };
+
+      document.getElementById('btn-start-play').addEventListener('click', startGame);
+      document.getElementById('start-weather-picks').addEventListener('click', (e) => {
+        const b = e.target.closest('.start-w-btn');
+        if (b) applyWeather(parseInt(b.dataset.w, 10));
+      });
+
+      document.getElementById('btn-weather').addEventListener('click', () => applyWeather(game.weatherIdx + 1));
+      document.getElementById('btn-cam').addEventListener('click', () => {
+        game.camMode = (game.camMode + 1) % 2;
+        camCtrl.targetPitch = game.camMode === 0 ? 0.30 : 0.86;
+        camCtrl.targetDist = game.camMode === 0 ? (IS_MOBILE ? 64 : 56) : 118;
+        document.getElementById('label-cam').textContent = game.camMode === 0 ? 'Takip' : 'Kuş Bakışı';
+      });
+      document.getElementById('btn-audio').addEventListener('click', () => {
+        game.audioEnabled = !game.audioEnabled;
+        if (game.audioEnabled) initAudio();
+        if (surfGain && audioCtx) surfGain.gain.setTargetAtTime(game.audioEnabled ? 0.14 : 0, audioCtx.currentTime, 0.2);
+        document.getElementById('icon-audio-off').classList.toggle('hidden', game.audioEnabled);
+        document.getElementById('icon-audio-on').classList.toggle('hidden', !game.audioEnabled);
+      });
+
+      function setShopOpen(open) {
+        game.paused = open;
+        document.getElementById('shop-modal').classList.toggle('screen-hidden', !open);
+        if (open) updateHUD();
+      }
+      document.getElementById('btn-shop-toggle').addEventListener('click', () => setShopOpen(!game.paused));
+      document.getElementById('btn-shop-close').addEventListener('click', () => setShopOpen(false));
+
+      document.getElementById('upg-damage').addEventListener('click', () => buyUpgrade('damage'));
+      document.getElementById('upg-reload').addEventListener('click', () => buyUpgrade('reload'));
+      document.getElementById('upg-speed').addEventListener('click', () => buyUpgrade('speed'));
+      document.getElementById('upg-repair').addEventListener('click', () => buyUpgrade('repair'));
+      document.getElementById('btn-restart-game').addEventListener('click', resetGame);
+
+      document.getElementById('btn-ammo-cycle').addEventListener('click', () => selectAmmoByIndex(game.ammoIdx + 1));
+      document.getElementById('btn-sail-cycle').addEventListener('click', () => { player.sailLevel = (player.sailLevel + 1) % 3; updateHUD(); });
+      document.getElementById('btn-fire-port').addEventListener('click', () => triggerPlayerBroadside(1));
+      document.getElementById('btn-fire-stbd').addEventListener('click', () => triggerPlayerBroadside(-1));
+      document.getElementById('btn-fire-smart').addEventListener('click', triggerSmartBroadside);
+      document.getElementById('btn-drop-barrel').addEventListener('click', dropPowderBarrel);
+      document.getElementById('btn-mortar').addEventListener('click', triggerMortarBarrage);
+      document.getElementById('btn-brace').addEventListener('click', triggerBrace);
+
+      function bindHold(id, prop) {
+        const el = document.getElementById(id);
+        const down = (e) => { e.preventDefault(); keys[prop] = true; };
+        const up = () => { keys[prop] = false; };
+        el.addEventListener('pointerdown', down);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointerleave', up);
+        el.addEventListener('pointercancel', up);
+      }
+      bindHold('btn-steer-left', 'left');
+      bindHold('btn-steer-right', 'right');
+
+      window.addEventListener('keydown', (e) => {
+        if (!game.started) { if (e.code === 'Space' || e.code === 'Enter') startGame(); return; }
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+        else if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+        else if (e.code === 'KeyW' || e.code === 'ArrowUp') { player.sailLevel = Math.min(2, player.sailLevel + 1); updateHUD(); }
+        else if (e.code === 'KeyS' || e.code === 'ArrowDown') { player.sailLevel = Math.max(0, player.sailLevel - 1); updateHUD(); }
+        else if (e.code === 'Digit1') selectAmmoByIndex(0);
+        else if (e.code === 'Digit2') selectAmmoByIndex(1);
+        else if (e.code === 'Digit3') selectAmmoByIndex(2);
+        else if (e.code === 'KeyF') dropPowderBarrel();
+        else if (e.code === 'KeyM') triggerMortarBarrage();
+        else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') triggerBrace();
+        else if (e.code === 'KeyQ') triggerPlayerBroadside(1);
+        else if (e.code === 'KeyE') triggerPlayerBroadside(-1);
+        else if (e.code === 'Space') { e.preventDefault(); triggerPlayerBroadside(1); triggerPlayerBroadside(-1); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+        else if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+      });
+
+      // Pointer drag orbit + tap ocean to fire facing broadside
+      const domEl = renderer.domElement;
+      const raycaster = new THREE.Raycaster();
+      const ndc = new THREE.Vector2();
+      const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const clickPt = new THREE.Vector3();
+
+      domEl.addEventListener('pointerdown', (e) => {
+        camCtrl.isDragging = true;
+        camCtrl.lastX = e.clientX; camCtrl.lastY = e.clientY;
+        camCtrl.downX = e.clientX; camCtrl.downY = e.clientY;
+        domEl.setPointerCapture(e.pointerId);
+      });
+      domEl.addEventListener('pointermove', (e) => {
+        if (!camCtrl.isDragging) return;
+        const dx = e.clientX - camCtrl.lastX, dy = e.clientY - camCtrl.lastY;
+        camCtrl.lastX = e.clientX; camCtrl.lastY = e.clientY;
+        camCtrl.targetYaw -= dx * 0.0055;
+        camCtrl.targetPitch = THREE.MathUtils.clamp(camCtrl.targetPitch + dy * 0.0045, 0.14, 1.32);
+      });
+      domEl.addEventListener('pointerup', (e) => {
+        if (game.started && !game.paused && camCtrl.isDragging && Math.hypot(e.clientX - camCtrl.downX, e.clientY - camCtrl.downY) < 7) {
+          ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
+          ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(ndc, camera);
+          if (raycaster.ray.intersectPlane(waterPlane, clickPt)) {
+            const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+            const dotPort = (clickPt.x - player.x) * fz + (clickPt.z - player.z) * (-fx);
+            triggerPlayerBroadside(dotPort >= 0 ? 1 : -1);
+          }
+        }
+        camCtrl.isDragging = false;
+      });
+      domEl.addEventListener('pointercancel', () => { camCtrl.isDragging = false; });
+      domEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camCtrl.targetDist = THREE.MathUtils.clamp(camCtrl.targetDist * (1 + e.deltaY * 0.001), 26, 170);
+      }, { passive: false });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // =========================================================================
+      // 10. THROTTLED RADAR & ANIMATION LOOP (ZERO-GC OPTIMIZED)
+      // =========================================================================
+      const radarCanvas = document.getElementById('radar-canvas');
+      const radarCtx = radarCanvas ? radarCanvas.getContext('2d') : null;
+      let lastRadarDraw = 0;
+
+      function drawRadar() {
+        if (!radarCtx || window.innerWidth < 768) return;
+        const w = radarCanvas.width, h = radarCanvas.height, cx = w * 0.5, cy = h * 0.5;
+        const maxR = cx - 4, scale = maxR / 220;
+        radarCtx.clearRect(0, 0, w, h);
+
+        radarCtx.strokeStyle = 'rgba(52, 211, 153, 0.22)';
+        for (const f of [0.35, 0.7, 1.0]) {
+          radarCtx.beginPath(); radarCtx.arc(cx, cy, maxR * f, 0, Math.PI * 2); radarCtx.stroke();
+        }
+
+        const ix = cx + (ISLAND_POS.x - player.x) * scale, iz = cy + (ISLAND_POS.z - player.z) * scale;
+        if (Math.hypot(ix - cx, iz - cy) < maxR) {
+          radarCtx.fillStyle = fort.captured ? 'rgba(16, 185, 129, 0.5)' : 'rgba(251, 191, 36, 0.45)';
+          radarCtx.beginPath(); radarCtx.arc(ix, iz, 24 * scale, 0, Math.PI * 2); radarCtx.fill();
+        }
+
+        radarCtx.fillStyle = '#fbbf24';
+        for (const l of loots) {
+          const lx = cx + (l.x - player.x) * scale, lz = cy + (l.z - player.z) * scale;
+          if (Math.hypot(lx - cx, lz - cy) < maxR) { radarCtx.beginPath(); radarCtx.arc(lx, lz, 2.3, 0, Math.PI * 2); radarCtx.fill(); }
+        }
+
+        for (const e of enemies) {
+          if (e.sinking) continue;
+          const ex = cx + (e.x - player.x) * scale, ez = cy + (e.z - player.z) * scale;
+          const d = Math.hypot(ex - cx, ez - cy), cl = d > maxR ? maxR / d : 1;
+          radarCtx.fillStyle = e.scale > 1.2 ? '#c084fc' : '#fb7185';
+          radarCtx.beginPath(); radarCtx.arc(cx + (ex - cx) * cl, cy + (ez - cy) * cl, e.scale > 1.2 ? 3.8 : 2.8, 0, Math.PI * 2); radarCtx.fill();
+        }
+
+        radarCtx.save();
+        radarCtx.translate(cx, cy);
+        radarCtx.rotate(-player.heading + Math.PI);
+        radarCtx.fillStyle = '#34d399';
+        radarCtx.beginPath(); radarCtx.moveTo(0, -5); radarCtx.lineTo(3.5, 4); radarCtx.lineTo(0, 1.8); radarCtx.lineTo(-3.5, 4); radarCtx.closePath(); radarCtx.fill();
+        radarCtx.restore();
+      }
+
+      applyWeather(0);
+      let lastTime = performance.now();
+      const scoreEl = document.getElementById('hud-score');
+      const windArrowEl = document.getElementById('hud-wind-arrow');
+      const windBonusEl = document.getElementById('hud-wind-bonus');
+      const cdPortEl = document.getElementById('cd-port');
+      const cdStbdEl = document.getElementById('cd-stbd');
+      const cdSmartEl = document.getElementById('cd-smart');
+      const cdBarrelEl = document.getElementById('cd-barrel');
+      const cdMortarEl = document.getElementById('cd-mortar');
+      const cdBraceEl = document.getElementById('cd-brace');
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min((now - lastTime) / 1000, 0.045);
+        lastTime = now;
+
+        // Smooth score roll-up animation
+        if (game.displayScore < game.score) {
+          game.displayScore = Math.min(game.score, game.displayScore + Math.ceil((game.score - game.displayScore) * 0.18));
+          scoreEl.textContent = game.displayScore.toLocaleString('tr-TR');
+        }
+
+        if (!game.paused) {
+          game.simTime += dt;
+          game.windAngle += dt * 0.015;
+        }
+
+        // Cinematic Title Screen gentle camera orbit
+        if (!game.started) {
+          camCtrl.targetYaw += dt * 0.14;
+          const s = sampleOceanAt(player.x, player.z, game.simTime);
+          playerVisual.group.position.set(player.x, s.y - 0.15, player.z);
+          _euler.set(s.nz * 0.35, player.heading, -s.nx * 0.35, 'YXZ');
+          _quat.setFromEuler(_euler);
+          playerVisual.group.quaternion.slerp(_quat, 0.12);
+        } else if (!game.paused && !game.gameOver) {
+          const speedMult = 1 + (game.upgrades.speed - 1) * 0.15;
+          const targetTurn = (keys.left ? 0.92 : 0) - (keys.right ? 0.92 : 0);
+          player.turnRate += (targetTurn * speedMult - player.turnRate) * Math.min(1, dt * 5.0);
+          player.heading += player.turnRate * dt;
+
+          const fx = Math.sin(player.heading), fz = Math.cos(player.heading);
+          const windAlign = fx * Math.sin(game.windAngle) + fz * Math.cos(game.windAngle);
+          const baseSpd = player.sailLevel === 0 ? 0 : player.sailLevel === 1 ? 7.5 : 13.8;
+          player.speed += (baseSpd * (1 + windAlign * 0.26) * speedMult - player.speed) * Math.min(1, dt * 2.5);
+
+          player.x += fx * player.speed * dt;
+          player.z += fz * player.speed * dt;
+
+          const dIsl = Math.hypot(player.x - ISLAND_POS.x, player.z - ISLAND_POS.z);
+          if (dIsl < 31) {
+            player.x = ISLAND_POS.x + ((player.x - ISLAND_POS.x) / (dIsl || 1)) * 31;
+            player.z = ISLAND_POS.z + ((player.z - ISLAND_POS.z) / (dIsl || 1)) * 31;
+          }
+
+          if (player.speed > 2.5 && game.simTime - player.lastWake > 0.42) {
+            player.lastWake = game.simTime;
+            wakeTrail[player.wakeHead].set(player.x - fx * 6.5, player.z - fz * 6.5, game.simTime, Math.min(1.2, player.speed / 12));
+            player.wakeHead = (player.wakeHead + 1) % WAKE_LEN;
+          }
+
+          const rx = -fz, rz = fx;
+          const yBow = sampleOceanAt(player.x + fx * 6.5, player.z + fz * 6.5, game.simTime).y;
+          const yStern = sampleOceanAt(player.x - fx * 6.0, player.z - fz * 6.0, game.simTime).y;
+          const yPort = sampleOceanAt(player.x + rx * 2.4, player.z + rz * 2.4, game.simTime).y;
+          const yStbd = sampleOceanAt(player.x - rx * 2.4, player.z - rz * 2.4, game.simTime).y;
+
+          _v3.set(player.x, (yBow + yStern + yPort + yStbd) * 0.25 - 0.15, player.z);
+          playerVisual.group.position.lerp(_v3, 0.24);
+          _euler.set(-Math.atan2(yBow - yStern, 12.5), player.heading, Math.atan2(yPort - yStbd, 4.8) - player.turnRate * 0.16, 'YXZ');
+          _quat.setFromEuler(_euler);
+          playerVisual.group.quaternion.slerp(_quat, 0.15);
+
+          const sailScaleY = player.sailLevel === 0 ? 0.18 : player.sailLevel === 1 ? 0.62 : 1.0;
+          for (const s of playerVisual.sails) s.scale.y += (sailScaleY - s.scale.y) * 0.1;
+
+          // Update Cooldowns & Visual Fill Sweeps
+          player.portCooldown = Math.max(0, player.portCooldown - dt);
+          player.stbdCooldown = Math.max(0, player.stbdCooldown - dt);
+          player.barrelCd = Math.max(0, player.barrelCd - dt);
+          player.braceCd = Math.max(0, player.braceCd - dt);
+          player.braceTimer = Math.max(0, player.braceTimer - dt);
+          player.ramCd = Math.max(0, player.ramCd - dt);
+          player.mortarCd = Math.max(0, player.mortarCd - dt);
+          muzzleFlashLight.intensity = Math.max(0, muzzleFlashLight.intensity - dt * 28);
+
+          cdPortEl.style.transform = `scaleY(${player.portCooldown / player.maxPortCd})`;
+          cdStbdEl.style.transform = `scaleY(${player.stbdCooldown / player.maxPortCd})`;
+          cdSmartEl.style.transform = `scaleY(${Math.min(player.portCooldown, player.stbdCooldown) / player.maxPortCd})`;
+          cdBarrelEl.style.transform = `scaleY(${player.barrelCd / 5.5})`;
+          cdMortarEl.style.transform = `scaleY(${player.mortarCd / player.maxMortarCd})`;
+          cdBraceEl.style.transform = `scaleY(${player.braceCd / 6.5})`;
+
+          document.getElementById('btn-fire-port').disabled = player.portCooldown > 0;
+          document.getElementById('btn-fire-stbd').disabled = player.stbdCooldown > 0;
+          document.getElementById('btn-fire-smart').disabled = player.portCooldown > 0 && player.stbdCooldown > 0;
+          document.getElementById('btn-drop-barrel').disabled = player.barrelCd > 0;
+          document.getElementById('btn-mortar').disabled = player.mortarCd > 0;
+          document.getElementById('btn-brace').disabled = player.braceCd > 0;
+
+          if (game.comboTimer > 0) {
+            game.comboTimer -= dt;
+            if (game.comboTimer <= 0) { game.combo = 0; updateHUD(); }
+          }
+          if (player.hp < player.maxHp * 0.42 && Math.random() < 0.16) {
+            spawnParticles(player.x, playerVisual.group.position.y + 3.0, player.z, 1, 'smoke');
+          }
+
+          oceanMat.uniforms.uShipPos.value.copy(playerVisual.group.position);
+          oceanMat.uniforms.uShipDir.value.set(fx, fz);
+          oceanMat.uniforms.uShipSpeed.value = Math.min(1.3, player.speed / 12);
+
+          if (windArrowEl) {
+            const wDeg = ((THREE.MathUtils.radToDeg(game.windAngle) % 360) + 360) % 360;
+            windArrowEl.style.transform = 'rotate(' + Math.round(wDeg) + 'deg)';
+            windBonusEl.textContent = (windAlign >= 0 ? '+' : '') + Math.round(windAlign * 26) + '%';
+          }
+        }
+
+        // Combat Entities Update (only when started & unpaused)
+        if (game.started && !game.paused) {
+          let aliveEnemies = 0;
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (e.sinking) {
+              e.sinkProgress += dt * 0.45;
+              e.mesh.position.y -= dt * 3.8;
+              e.mesh.rotation.z += dt * 0.55;
+              e.mesh.rotation.x += dt * 0.3;
+              if (e.barEl) e.barEl.style.display = 'none';
+              if (e.sinkProgress >= 1.4) {
+                scene.remove(e.mesh);
+                if (e.barEl && e.barEl.parentNode) e.barEl.parentNode.removeChild(e.barEl);
+                enemies.splice(i, 1);
+              }
+              continue;
+            }
+            aliveEnemies++;
+
+            e.slowTimer = Math.max(0, e.slowTimer - dt);
+            if (e.burnTimer > 0) {
+              e.burnTimer -= dt;
+              e.hp -= 12 * dt;
+              if (Math.random() < 0.22) spawnParticles(e.x, e.mesh.position.y + 3.0, e.z, 2, 'fire');
+              if (e.hp <= 0) { registerEnemyKill(e, 'YANARAK BATTI!'); continue; }
+            } else if (e.hp < e.maxHp * 0.5 && Math.random() < 0.12) {
+              spawnParticles(e.x, e.mesh.position.y + 2.8, e.z, 1, 'smoke');
+            }
+
+            const toPx = player.x - e.x, toPz = player.z - e.z;
+            const distP = Math.hypot(toPx, toPz) || 1;
+            const angleToP = Math.atan2(toPx, toPz);
+            const desiredAngle = distP > 64 ? angleToP : distP < 36 ? angleToP + Math.PI * 0.72 * e.orbitDir : angleToP + Math.PI * 0.5 * e.orbitDir;
+            let diff = desiredAngle - e.heading;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            e.heading += Math.sign(diff) * Math.min(Math.abs(diff), 0.72 * dt);
+
+            const effSpd = e.speed * (e.slowTimer > 0 ? 0.38 : 1.0);
+            const efx = Math.sin(e.heading), efz = Math.cos(e.heading);
+            e.x += efx * effSpd * dt; e.z += efz * effSpd * dt;
+
+            const edi = Math.hypot(e.x - ISLAND_POS.x, e.z - ISLAND_POS.z);
+            if (edi < 34) {
+              e.x = ISLAND_POS.x + ((e.x - ISLAND_POS.x) / (edi || 1)) * 34;
+              e.z = ISLAND_POS.z + ((e.z - ISLAND_POS.z) / (edi || 1)) * 34;
+            }
+
+            const es = sampleOceanAt(e.x, e.z, game.simTime);
+            _v3.set(e.x, es.y - 0.12, e.z);
+            e.mesh.position.lerp(_v3, 0.18);
+            _euler.set(es.nz * 0.38, e.heading, -es.nx * 0.38, 'YXZ');
+            _quat.setFromEuler(_euler);
+            e.mesh.quaternion.slerp(_quat, 0.12);
+
+            // Ramming collision
+            if (!game.gameOver && player.ramCd <= 0 && player.speed > 10.5 && distP < (7.5 + 5.0 * e.scale)) {
+              player.ramCd = 1.8;
+              const ramDmg = Math.round(42 + (game.upgrades.damage - 1) * 14);
+              e.hp -= ramDmg;
+              spawnParticles((player.x + e.x) * 0.5, 2.2, (player.z + e.z) * 0.5, 18, 'fire');
+              playSound('hit');
+              game.cameraShake = Math.max(game.cameraShake, 0.7);
+              spawnPopup(e.mesh.position, 'MAHMUZ! -' + ramDmg, 'text-amber-300');
+              if (e.hp <= 0) { registerEnemyKill(e, 'PARÇALANDI!'); continue; }
+            }
+
+            e.fireCd -= dt;
+            if (!game.gameOver && e.fireCd <= 0 && distP < 84) {
+              const portDot = (toPx / distP) * efz + (toPz / distP) * (-efx);
+              if (Math.abs(portDot) > 0.65) {
+                fireBroadside(e, false, portDot > 0 ? 1 : -1);
+                e.fireCd = 3.2 + Math.random() * 1.8;
+              }
+            }
+          }
+
+          if (!game.gameOver && aliveEnemies === 0 && enemies.length === 0) {
+            game.waveNum++;
+            spawnEnemyWave(game.waveNum);
+          }
+
+          // Cannonballs
+          for (let i = cannonballs.length - 1; i >= 0; i--) {
+            const cb = cannonballs[i];
+            cb.life -= dt;
+            cb.vy -= 18.0 * dt;
+            const p = cb.mesh.position;
+            p.x += cb.vx * dt; p.y += cb.vy * dt; p.z += cb.vz * dt;
+            let hit = false;
+
+            if (cb.isPlayer) {
+              if (!fort.captured && Math.hypot(p.x - fort.x, p.z - fort.z) < 22 && p.y < 24) {
+                hit = true;
+                fort.hp -= cb.dmg;
+                spawnParticles(p.x, p.y, p.z, 16, 'fire');
+                playSound('hit');
+                spawnPopup(p, 'KALE -' + cb.dmg, 'text-amber-300');
+                if (fort.hp <= 0) {
+                  fort.hp = 0; fort.captured = true;
+                  fortFlagMat.color.setHex(0x10b981);
+                  document.getElementById('fort-label').textContent = 'DOST KALE';
+                  game.gold += 250; game.score += 1500;
+                  spawnParticles(fort.x, 14, fort.z, 32, 'fire');
+                  showToast('Kıyı Kalesi ele geçirildi! +250 Altın');
+                  playSound('loot'); updateHUD();
+                }
+              }
+              if (!hit) {
+                for (const e of enemies) {
+                  if (e.sinking) continue;
+                  const distC = Math.hypot(p.x - e.x, p.z - e.z);
+                  if (distC < (cb.isMortar ? 11.5 : 7.2) * e.scale && Math.abs(p.y - e.mesh.position.y) < 8.5) {
+                    hit = true;
+                    const isCrit = !cb.isMortar && distC < 2.9 * e.scale;
+                    const dealt = isCrit ? Math.round(cb.dmg * 1.75) : cb.dmg;
+                    e.hp -= dealt;
+                    if (cb.ammo === 'chain') { e.slowTimer = 6.0; spawnPopup(p, 'YAVAŞLADI -' + dealt, 'text-sky-300'); }
+                    else if (cb.ammo === 'fire') { e.burnTimer = 5.5; spawnPopup(p, (cb.isMortar ? 'HAVAN! -' : 'ALEV! -') + dealt, 'text-orange-400'); }
+                    else if (isCrit) spawnPopup(p, 'KRİTİK! -' + dealt, 'text-yellow-300');
+                    else spawnPopup(p, '-' + dealt, 'text-amber-300');
+                    spawnParticles(p.x, p.y, p.z, isCrit || cb.isMortar ? 18 : 12, 'fire');
+                    playSound('hit');
+                    if (e.hp <= 0) registerEnemyKill(e, e.name.toUpperCase() + ' BATTI!');
+                    break;
+                  }
+                }
+              }
+            } else if (!game.gameOver) {
+              if (Math.hypot(p.x - player.x, p.z - player.z) < 6.2 && Math.abs(p.y - playerVisual.group.position.y) < 6.5) {
+                hit = true;
+                const finalDmg = player.braceTimer > 0 ? Math.max(2, Math.round(cb.dmg * 0.35)) : cb.dmg;
+                player.hp -= finalDmg;
+                spawnParticles(p.x, p.y, p.z, 12, 'fire');
+                playSound('hit');
+                flashVignette(player.braceTimer > 0 ? 'rgba(56, 189, 248, 0.45)' : 'rgba(244, 63, 94, 0.55)');
+                game.cameraShake = Math.max(game.cameraShake, player.braceTimer > 0 ? 0.22 : 0.5);
+                spawnPopup(p, player.braceTimer > 0 ? 'SİPER -' + finalDmg : '-' + finalDmg, player.braceTimer > 0 ? 'text-sky-300' : 'text-rose-400');
+                if (player.hp <= 0) {
+                  player.hp = 0; game.gameOver = true;
+                  document.getElementById('go-score').textContent = game.score.toLocaleString('tr-TR');
+                  document.getElementById('go-sunk').textContent = String(game.sunkCount);
+                  document.getElementById('go-wave').textContent = String(game.waveNum);
+                  document.getElementById('gameover-modal').classList.remove('screen-hidden');
+                }
+                updateHUD();
+              }
+            }
+
+            const wy = sampleOceanAt(p.x, p.z, game.simTime).y;
+            if (!hit && p.y <= wy) {
+              hit = true;
+              spawnParticles(p.x, wy + 0.5, p.z, 10, 'water');
+              splashUniforms[splashHead].set(p.x, p.z, game.simTime, 1.0);
+              splashHead = (splashHead + 1) % SPLASH_SLOTS;
+              playSound('splash');
+            }
+            if (hit || cb.life <= 0) { scene.remove(cb.mesh); cannonballs.splice(i, 1); }
+          }
+
+          // Loot Chests
+          for (let i = loots.length - 1; i >= 0; i--) {
+            const l = loots[i]; l.age += dt;
+            l.mesh.position.set(l.x, sampleOceanAt(l.x, l.z, game.simTime).y + 0.55 + Math.sin(game.simTime * 3 + i) * 0.25, l.z);
+            l.mesh.rotation.y += dt * 1.4;
+            if (!game.gameOver && Math.hypot(l.x - player.x, l.z - player.z) < 13) {
+              game.gold += l.gold; game.score += l.gold * 2;
+              player.hp = Math.min(player.maxHp, player.hp + l.heal);
+              playSound('loot');
+              flashVignette('rgba(251, 191, 36, 0.32)');
+              spawnPopup(l.mesh.position, '+' + l.gold + ' ALTIN · +' + l.heal + ' HP', 'text-amber-300');
+              scene.remove(l.mesh); loots.splice(i, 1); updateHUD();
+            } else if (l.age > 35) { scene.remove(l.mesh); loots.splice(i, 1); }
+          }
+
+          // Barrels
+          for (let i = barrels.length - 1; i >= 0; i--) {
+            const b = barrels[i]; b.age += dt;
+            const wy = sampleOceanAt(b.x, b.z, game.simTime).y;
+            b.mesh.position.set(b.x, wy + 0.35, b.z);
+            let exploded = false;
+            for (const e of enemies) {
+              if (!e.sinking && Math.hypot(e.x - b.x, e.z - b.z) < 10.5 * e.scale) {
+                exploded = true;
+                const blast = 65 + (game.upgrades.damage - 1) * 15;
+                e.hp -= blast; e.burnTimer = 4.0;
+                spawnParticles(b.x, wy + 2, b.z, 26, 'fire');
+                spawnParticles(b.x, wy + 1, b.z, 16, 'water');
+                splashUniforms[splashHead].set(b.x, b.z, game.simTime, 1.0);
+                splashHead = (splashHead + 1) % SPLASH_SLOTS;
+                playSound('cannon'); game.cameraShake = Math.max(game.cameraShake, 0.8);
+                spawnPopup(e.mesh.position, 'BARUT! -' + blast, 'text-rose-300');
+                if (e.hp <= 0) registerEnemyKill(e, e.name.toUpperCase() + ' HAVAYA UÇTU!');
+                break;
+              }
+            }
+            if (exploded || b.age > 24) { scene.remove(b.mesh); barrels.splice(i, 1); }
+          }
+
+          // Coastal Fort AI & Heal
+          const distPF = Math.hypot(player.x - fort.x, player.z - fort.z);
+          if (!fort.captured) {
+            fort.fireCd -= dt;
+            if (!game.gameOver && fort.fireCd <= 0 && distPF < 100) {
+              fort.fireCd = 3.6;
+              const ft = 1.6, m = new THREE.Mesh(ballGeo, enemyBallMat);
+              m.position.set(fort.x, 15, fort.z); scene.add(m);
+              cannonballs.push({ mesh: m, isPlayer: false, dmg: 16, vx: (player.x - fort.x) / ft, vy: (0.5 * 18 * ft * ft - 15) / ft, vz: (player.z - fort.z) / ft, life: 2.6 });
+              playSound('cannon');
+            }
+          } else if (!game.gameOver && distPF < 52 && player.hp < player.maxHp) {
+            fort.healTick += dt;
+            if (fort.healTick >= 1.0) { fort.healTick = 0; player.hp = Math.min(player.maxHp, player.hp + 8); spawnPopup(playerVisual.group.position, '+8 TAMİR', 'text-emerald-300'); updateHUD(); }
+          }
+
+          // Mortar Reticle & Wreckage
+          if (mortarTarget.active) {
+            mortarTarget.timer -= dt;
+            mortarRing.position.set(mortarTarget.x, sampleOceanAt(mortarTarget.x, mortarTarget.z, game.simTime).y + 0.75, mortarTarget.z);
+            const sc = 0.82 + 0.3 * Math.sin(game.simTime * 14);
+            mortarRing.scale.set(sc, sc, 1);
+            mortarRingMat.opacity = Math.min(0.85, mortarTarget.timer);
+            if (mortarTarget.timer <= 0) { mortarTarget.active = false; mortarRingMat.opacity = 0; }
+          }
+          for (let i = wrecks.length - 1; i >= 0; i--) {
+            const w = wrecks[i]; w.age += dt;
+            w.mesh.position.y = sampleOceanAt(w.x, w.z, game.simTime).y + 0.12;
+            if (w.age > 20) { scene.remove(w.mesh); wrecks.splice(i, 1); }
+          }
+
+          // GPU-composited Enemy & Fort Floating HP Bars (Zero Layout Thrashing!)
+          for (const e of enemies) {
+            if (e.sinking || !e.barEl) continue;
+            _v3.set(e.mesh.position.x, e.mesh.position.y + 13.5 * e.scale, e.mesh.position.z).project(camera);
+            if (_v3.z > 1 || _v3.x < -1.05 || _v3.x > 1.05 || _v3.y < -1.05 || _v3.y > 1.05) {
+              e.barEl.style.display = 'none';
+            } else {
+              e.barEl.style.display = 'flex';
+              const px = (_v3.x * 0.5 + 0.5) * window.innerWidth;
+              const py = (-_v3.y * 0.5 + 0.5) * window.innerHeight;
+              e.barEl.style.transform = `translate3d(${px}px, ${py}px, 0) translate(-50%, -100%)`;
+              e.barEl.querySelector('.hp-fill').style.width = Math.max(0, Math.round((e.hp / e.maxHp) * 100)) + '%';
+              e.barEl.querySelector('.status-tag').textContent = e.burnTimer > 0 ? '🔥' : e.slowTimer > 0 ? '⛓️' : '';
+            }
+          }
+          _v3.set(fort.x, 26, fort.z).project(camera);
+          if (_v3.z > 1 || distPF > 200 || _v3.x < -1.05 || _v3.x > 1.05) {
+            fortBarEl.style.display = 'none';
+          } else {
+            fortBarEl.style.display = 'flex';
+            const fx2 = (_v3.x * 0.5 + 0.5) * window.innerWidth;
+            const fy2 = (-_v3.y * 0.5 + 0.5) * window.innerHeight;
+            fortBarEl.style.transform = `translate3d(${fx2}px, ${fy2}px, 0) translate(-50%, -100%)`;
+            const fFill = document.getElementById('fort-hp-fill');
+            fFill.style.width = (fort.captured ? 100 : Math.round((fort.hp / fort.maxHp) * 100)) + '%';
+            fFill.className = fort.captured ? 'h-full bg-emerald-400' : 'h-full bg-rose-500';
+          }
+        }
+
+        // Particles
+        let anyP = false;
+        for (let i = 0; i < P_COUNT; i++) {
+          if (pLife[i] > 0) {
+            anyP = true; pLife[i] -= dt;
+            pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+            pVel[i * 3 + 1] -= 15.0 * dt;
+            if (pLife[i] <= 0 || pPos[i * 3 + 1] < -2) pPos[i * 3 + 1] = -999;
+          }
+        }
+        if (anyP) pGeo.attributes.position.needsUpdate = true;
+
+        // Smooth Camera & Infinite Grid Snap
+        camCtrl.yaw += (camCtrl.targetYaw - camCtrl.yaw) * 0.08;
+        camCtrl.pitch += (camCtrl.targetPitch - camCtrl.pitch) * 0.08;
+        camCtrl.dist += (camCtrl.targetDist - camCtrl.dist) * 0.08;
+        _v3b.set(playerVisual.group.position.x, playerVisual.group.position.y + 3.2, playerVisual.group.position.z);
+        camCtrl.targetPos.lerp(_v3b, 0.14);
+
+        game.cameraShake = Math.max(0, game.cameraShake - dt * 1.8);
+        const shk = game.cameraShake * game.cameraShake * 1.5;
+        const hd = camCtrl.dist * Math.cos(camCtrl.pitch);
+        const cx = camCtrl.targetPos.x + hd * Math.sin(camCtrl.yaw) + (Math.random() - 0.5) * shk;
+        const cz = camCtrl.targetPos.z + hd * Math.cos(camCtrl.yaw) + (Math.random() - 0.5) * shk;
+        const cy = Math.max(sampleOceanAt(cx, cz, game.simTime).y + 2.2, camCtrl.targetPos.y + camCtrl.dist * Math.sin(camCtrl.pitch) + (Math.random() - 0.5) * shk);
+
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(camCtrl.targetPos);
+
+        oceanMat.uniforms.uGridOffset.value.set(Math.round(player.x / 4) * 4, Math.round(player.z / 4) * 4);
+        oceanMat.uniforms.uCameraPos.value.copy(camera.position);
+        oceanMat.uniforms.uTime.value = game.simTime;
+        skyMat.uniforms.uTime.value = game.simTime;
+        skyDome.position.copy(camera.position);
+
+        if (game.started && now - lastRadarDraw > 55) {
+          lastRadarDraw = now;
+          drawRadar();
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

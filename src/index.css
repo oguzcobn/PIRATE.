@@ -1,0 +1,132 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #07111C;
+  color: #F3E7CC;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+/* Solid/alpha dark mahogany & antique brass surfaces — zero backdrop-filter over WebGL */
+.nautical-panel {
+  background: linear-gradient(180deg, rgba(16, 26, 38, 0.94) 0%, rgba(9, 17, 27, 0.96) 100%);
+  border: 1px solid rgba(212, 168, 71, 0.34);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(243, 231, 204, 0.08);
+}
+
+.nautical-bar {
+  background: rgba(9, 17, 27, 0.90);
+  border: 1px solid rgba(212, 168, 71, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+}
+
+.brass-hairline {
+  border-color: rgba(212, 168, 71, 0.26);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes bannerReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -18px, 0) scale(0.94);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -12px, 0) scale(0.96);
+  }
+}
+
+@keyframes floatDamage {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 8px, 0) scale(0.8);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, -6px, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -44px, 0) scale(0.94);
+  }
+}
+
+.banner-animate {
+  animation: bannerReveal 3.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.damage-popup {
+  position: fixed;
+  pointer-events: none;
+  z-index: 30;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  will-change: transform, opacity;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.92);
+  animation: floatDamage 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.world-hp-tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.cd-sweep {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 10, 18, 0.72);
+  transform-origin: bottom;
+  pointer-events: none;
+  transition: transform 0.08s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-animate,
+  .damage-popup {
+    animation-duration: 0.01ms !important;
+  }
+}

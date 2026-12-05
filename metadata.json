@@ -1,0 +1,8 @@
+{
+  "name": "Korsan Deniz Savaşı: Karayip Takımadası",
+  "description": "Açık Karayip takımadasında çoklu kale fetihleri, efsanevi boss avları, görünür zırh ve top yükseltmeleri sunan 3B deniz savaşı oyunu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
